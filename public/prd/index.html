@@ -142,6 +142,7 @@ p { margin: 10px 0; }
 .g-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .g-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.g-exit-otp { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: start; }
 .g-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .shot { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
 .shot__img { background: var(--surface-2); padding: 12px; display: grid; place-items: center; cursor: zoom-in; border: 0; width: 100%; }
@@ -276,7 +277,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
   .brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .brand__text { overflow: hidden; text-overflow: ellipsis; }
   .tldr { grid-template-columns: 1fr; }
-  .g-2, .g-3 { grid-template-columns: minmax(0, 1fr); }
+  .g-2, .g-3, .g-exit-otp { grid-template-columns: minmax(0, 1fr); }
   .g-4, .g-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .open-grid { grid-template-columns: 1fr; }
   .funnel { flex-direction: column; }
@@ -335,7 +336,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
       <li><a href="#placements"><span>2</span>Where it appears</a>
         <ol><li><a href="#desktop">Desktop</a></li><li><a href="#mobile">Mobile</a></li></ol></li>
       <li><a href="#behaviour"><span>3</span>How it behaves</a>
-        <ol><li><a href="#verify">Verify phone</a></li><li><a href="#new-lead">New lead</a></li><li><a href="#existing-lead">Existing lead</a></li><li><a href="#form-rules">Rules</a></li><li><a href="#lead-capture">Lead capture</a></li><li><a href="#urgency">Urgency elements</a></li></ol></li>
+        <ol><li><a href="#verify">Verify phone</a></li><li><a href="#new-lead">New lead</a></li><li><a href="#existing-lead">Existing lead</a></li><li><a href="#form-rules">Rules</a></li><li><a href="#otp-step">OTP step 1 or 2</a></li><li><a href="#lead-capture">Lead capture</a></li><li><a href="#urgency">Urgency elements</a></li></ol></li>
       <li><a href="#exit"><span>4</span>Exit intent</a></li>
       <li><a href="#config"><span>5</span>Configuration</a></li>
       <li><a href="#tracking"><span>6</span>Tracking events</a>
@@ -349,7 +350,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
     <p class="lede">One phone-verified lead form that marketing can place, style and tune per landing page, on desktop and mobile, without engineering work.</p>
     <ul class="meta">
       <li><div><b>Owner</b>&nbsp; Abhinav Thakur</div></li>
-      <li><div><b>Updated</b>&nbsp; 7 Nov 2026</div></li>
+      <li><div><b>Updated</b>&nbsp; 29 Nov 2026</div></li>
       <li><b>Jira</b>&nbsp; <a href="https://upgrad-jira.atlassian.net/browse/DEG-10697" target="_blank" rel="noopener">DEG-10697</a></li>
       <li><span class="pill pill--green">Prototype ready for review</span></li>
     </ul>
@@ -357,7 +358,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
     <div class="tldr">
       <h2>At a glance</h2>
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/></svg><p><b>Banner + overlays</b><span>Inline hero form plus a popup, sidebar or bottom drawer, chosen separately for desktop and mobile.</span></p></div>
-      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3z"/><path d="M9 12l2 2 4-4"/></svg><p><b>Phone first, verified by OTP</b><span>Other fields unlock only after verification; existing leads are pre-filled.</span></p></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3z"/><path d="M9 12l2 2 4-4"/></svg><p><b>Phone first, verified by OTP</b><span>OTP with the phone (fields unlock after) or after Sign Up on its own screen, set per page. Existing leads are pre-filled.</span></p></div>
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><p><b>Exit intent on close</b><span>Closing an unsubmitted form shows a "Before you go" screen, every time.</span></p></div>
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><p><b>20 tracked events</b><span>Full funnel from view to submit, with no personal data in analytics.</span></p></div>
     </div>
@@ -443,15 +444,39 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
 
       <h3 id="form-rules">Rules</h3>
       <ol class="rules">
-        <li><div><b>Phone first.</b> Name, email, qualification and course are <b>disabled</b> (greyed out, no lock icon) until the phone is verified. Hovering (or tapping, on mobile) a disabled field shows a tooltip with the reason: <i>"Verify your phone number first to fill this"</i>, or <i>"Enter the OTP sent to your phone to fill this"</i> once the OTP is sent. Tapping also sends the user back to the phone/OTP step.</div></li>
+        <li><div><b>Phone first</b> (OTP in step 1, the default). Name, email, qualification and course are <b>disabled</b> (greyed out, no lock icon) until the phone is verified. Hovering (or tapping, on mobile) a disabled field shows a tooltip with the reason: <i>"Verify your phone number first to fill this"</i>, or <i>"Enter the OTP sent to your phone to fill this"</i> once the OTP is sent. Tapping also sends the user back to the phone/OTP step.</div></li>
         <li><div><b>OTP</b> is sent as soon as a valid 10-digit Indian mobile (starts 6–9) is entered. 4 big boxes, auto-advance, paste supported, resend after 30s, <b>Edit</b> to change the number.</div></li>
         <li><div><b>New vs existing lead.</b> After verification we look the number up. New → empty fields; existing → pre-fill what we know (still editable) and update the existing lead on submit.</div></li>
         <li><div><b>Validation</b> shows when the user leaves a field they've typed in (<i>Enter Valid Name</i>, <i>Enter Valid Email Id</i>). Untouched empty fields never show errors.</div></li>
-        <li><div><b>Sign Up</b> stays disabled until every field is valid and the phone is verified. Disabled = the <b>CTA colour dulled</b> (about 45%), not grey; it turns full colour when ready. Hovering it (or tapping, on mobile) shows what's left: <i>"Verify your phone number to continue"</i>, <i>"Enter the OTP to continue"</i>, or <i>"Add your email and highest qualification to continue"</i>.</div></li>
+        <li><div><b>Sign Up</b> stays disabled until every field is valid and the phone is verified (in step-2 mode: until the number is valid). Disabled = the <b>CTA colour dulled</b> (about 45%), not grey; it turns full colour when ready. Hovering it (or tapping, on mobile) shows what's left: <i>"Verify your phone number to continue"</i>, <i>"Enter the OTP to continue"</i>, or <i>"Add your email and highest qualification to continue"</i>.</div></li>
         <li><div><b>Success:</b> "Thank you, {first name}!" with phone, course and a 3-step "What happens next". Two versions: <i>Proceed with My Application</i> (button) or <i>A counsellor will call you</i> (no button).</div></li>
         <li><div>Urgency elements are <b>display only</b>; they never block submission.</div></li>
         <li><div><b>Course is pre-selected</b> from the landing page's configured course (e.g. the Product Management page opens with <i>Online MBA in Product Management</i>). Until the phone is verified it shows in <b>grey</b> (locked); after verification it turns dark and the visitor can change it from the dropdown; if no course is configured, the dropdown starts empty.</div></li>
       </ol>
+
+      <h3 id="otp-step">OTP in step 1 or step 2 <span class="tag tag--neutral">configurable</span></h3>
+      <p>Marketing chooses <b>when</b> the OTP is collected, per page (<b>Flow → Collect OTP</b>).</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Setting</th><th>How it works</th></tr></thead>
+        <tbody>
+          <tr><td><b>Step 1: with the phone</b> <span class="tag tag--neutral">default</span></td><td>Everything above: the OTP is sent as soon as the number is typed, and the other fields unlock after it's verified.</td></tr>
+          <tr><td><b>Step 2: after Sign Up</b></td><td>All fields are open from the start; the phone only has to be a valid number. <b>Sign Up</b> sends the OTP and the form moves to a separate OTP screen. The lead is submitted automatically once the code is verified.</td></tr>
+        </tbody>
+      </table></div>
+      <div class="diagram" data-mermaid="otp2"></div>
+      <div class="gallery g-4">
+        <figure class="shot"><button class="shot__img" type="button"><img src="images/otp2-filled.jpg" width="402" height="477" alt="Step-2 mode: all fields open and filled, Sign Up enabled" loading="lazy" decoding="async"></button><figcaption><span class="shot__step">S2.1</span><b>Details filled</b>No locked fields, no OTP boxes. Sign Up turns to the CTA colour once all five are valid.</figcaption></figure>
+        <figure class="shot"><button class="shot__img" type="button"><img src="images/otp2-entry.jpg" width="402" height="477" alt="Step-2 OTP screen with Back, Step 2 of 2, four OTP boxes and Verify button" loading="lazy" decoding="async"></button><figcaption><span class="shot__step">S2.2</span><b>OTP screen</b>‹ Back, "Step 2 of 2", the number with <b>Change</b>, 4 large boxes, resend after 30s, <b>Verify &amp; {CTA text}</b>.</figcaption></figure>
+        <figure class="shot"><button class="shot__img" type="button"><img src="images/otp2-wrong.jpg" width="402" height="477" alt="Step-2 OTP screen with a wrong code in red" loading="lazy" decoding="async"></button><figcaption><span class="shot__step">S2.3</span><b>Wrong OTP</b>Boxes turn red: "Incorrect OTP. Please try again."</figcaption></figure>
+      </div>
+      <h4>Rules (step 2)</h4>
+      <ul class="rules rules--bullets">
+        <li><div>The card <b>keeps the same size</b> on both steps (the OTP screen takes the details step's space), so the overlay never jumps.</div></li>
+        <li><div><b>Back</b> / <b>Change</b> return to the details with everything still filled in. Changing the number means a new OTP on the next Sign Up.</div></li>
+        <li><div>The code is checked as soon as all 4 digits are entered; <b>Verify &amp; {CTA text}</b> retries the same code.</div></li>
+        <li><div>Existing leads: the lookup runs as soon as a valid number is typed, so known details are pre-filled before the OTP (same as OTP off).</div></li>
+        <li><div>Closing the overlay on the OTP screen shows the <a href="#exit-otp"><b>OTP pending</b> exit screen</a>.</div></li>
+      </ul>
 
       <h3 id="lead-capture">Lead capture <span class="tag tag--neutral">when details reach the CRM</span></h3>
       <p>We don't wait for Sign Up. A lead is created <b>as soon as the phone is verified</b> and then updated, so partly filled forms are not lost. All three calls update the <b>same lead</b> (matched by <code>lead_id</code> / phone); nothing is duplicated.</p>
@@ -484,6 +509,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
         <li><div>Step 2 can happen more than once (close → reopen → close); each sends the latest values.</div></li>
         <li><div>Step 3 must succeed: if submit fails, show an error and keep the form open with <b>Retry</b>.</div></li>
         <li><div>A <code>submitted</code> lead is never downgraded to <code>partial</code> by a later close.</div></li>
+        <li><div><b>OTP in step 2:</b> the phone is verified only after Sign Up, so calls 1 and 3 happen together (verify → submit) and closing before verifying sends <b>nothing</b> (no verified number yet). That's why the exit screen asks for the OTP.</div></li>
       </ul>
 
       <h3 id="urgency">Urgency elements <span class="tag tag--neutral">up to two at a time</span></h3>
@@ -526,6 +552,19 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
         <figure class="shot shot--wide"><button class="shot__img" type="button"><img src="images/exit-intent.jpg" width="1019" height="578" alt="Desktop exit-intent screen in a popup" loading="lazy" decoding="async"></button><figcaption><span class="tag tag--desktop">Desktop</span><br>Replaces the form inside the popup / sidebar.</figcaption></figure>
         <figure class="shot"><button class="shot__img" type="button"><img src="images/mobile-exit-intent.jpg" width="360" height="744" alt="Mobile exit-intent screen in a bottom drawer" loading="lazy" decoding="async"></button><figcaption><span class="tag tag--mobile">Mobile</span><br>Replaces the form inside the drawer / popup.</figcaption></figure>
       </div>
+      <h3 id="exit-otp">OTP pending <span class="tag tag--neutral">step-2 OTP only</span></h3>
+      <div class="gallery g-exit-otp">
+        <figure class="shot"><button class="shot__img" type="button"><img src="images/exit-otp-pending.jpg" width="402" height="546" alt="OTP pending exit screen: You're one step away, just verify your number" loading="lazy" decoding="async"></button><figcaption><b>OTP pending</b>Replaces "Before you go" when closing on the OTP screen.</figcaption></figure>
+        <div>
+          <p>When OTP is collected in step 2 and the visitor closes on the OTP screen, every detail is filled and only the code is missing. This version replaces the "Before you go" screen:</p>
+          <ul class="rules rules--bullets">
+            <li><div><b>"You're one step away, just verify your number"</b>, with the phone number and a note that the details won't be submitted if they close.</div></li>
+            <li><div>Progress bar: <b>Details filled · OTP pending</b>.</div></li>
+            <li><div><b>Verify OTP &amp; Finish</b> goes back to the OTP screen (resend timer still running); <b>No Thanks, Close</b> closes.</div></li>
+            <li><div>Shows <b>even if exit intent is turned off</b>.</div></li>
+          </ul>
+        </div>
+      </div>
       <h4>Rules</h4>
       <ul class="rules rules--bullets">
         <li><div><b>No ✕ on the exit screen</b>; clicking outside or pressing Esc does nothing. Only <b>Continue to Get a Call back</b> or <b>No Thanks, Close</b> leave it.</div></li>
@@ -558,7 +597,8 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
           <tr><td>Primary colour</td><td><div class="opts"><span class="opt">Any colour</span><span class="opt">Accents, focus, icons</span></div></td></tr>
           <tr><td>CTA text</td><td><div class="opts"><span class="opt is-new">Any label</span><span class="opt">Default "Sign Up", e.g. "Get Free Counselling"</span></div></td></tr>
           <tr><td>CTA colour</td><td><div class="opts"><span class="opt is-new">Any colour</span><span class="opt">Sign Up button; text always white</span></div></td></tr>
-          <tr><td class="area" rowspan="2">Flow</td><td>Verify phone with OTP</td><td><div class="opts"><span class="opt">On (default)</span><span class="opt">Off: fields never locked</span></div></td></tr>
+          <tr><td class="area" rowspan="3">Flow</td><td>Verify phone with OTP</td><td><div class="opts"><span class="opt">On (default)</span><span class="opt">Off: fields never locked</span></div></td></tr>
+          <tr><td>Collect OTP <span style="color:var(--faint)">(when OTP is on)</span></td><td><div class="opts"><span class="opt">Step 1: with the phone (default)</span><span class="opt is-new">Step 2: after Sign Up</span></div></td></tr>
           <tr><td>Success screen</td><td><div class="opts"><span class="opt">Proceed with application</span><span class="opt">Wait for callback</span></div></td></tr>
           <tr><td class="area" rowspan="2">Exit intent</td><td>Show when the form is closed</td><td><div class="opts"><span class="opt">On</span><span class="opt">Off</span></div></td></tr>
           <tr><td>Show progress</td><td><div class="opts"><span class="opt">On</span><span class="opt">Off</span></div></td></tr>
@@ -596,7 +636,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
           <tr><td><code>form_overlay_closed</code></td><td>Overlay closes</td><td><code>stage</code></td></tr>
           <tr><td><code>form_started</code></td><td>First interaction with any field</td><td><code>first_field</code></td></tr>
           <tr><td><code>form_locked_field_tapped</code></td><td>User taps a locked field</td><td><code>field</code></td></tr>
-          <tr><td><code>form_otp_sent</code></td><td>OTP requested</td><td><code>attempt</code></td></tr>
+          <tr><td><code>form_otp_sent</code></td><td>OTP requested</td><td><code>attempt</code> <code>otp_step</code></td></tr>
           <tr><td><code>form_otp_resent</code></td><td>"Resend OTP" clicked</td><td><code>attempt</code> <code>seconds_waited</code></td></tr>
           <tr><td><code>form_otp_failed</code></td><td>Wrong OTP entered</td><td><code>attempt</code></td></tr>
           <tr><td><code>form_otp_verified</code></td><td>OTP correct</td><td><code>attempts</code> <code>seconds_to_verify</code> <code>lead_type</code></td></tr>
@@ -608,9 +648,9 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
           <tr class="is-main"><td><code>form_submitted</code></td><td>Lead saved ✅ <b>main conversion</b></td><td><code>lead_id</code> <code>lead_type</code> <code>course</code> <code>course_changed</code> <code>qualification</code> <code>seconds_to_submit</code></td></tr>
           <tr><td><code>form_submit_failed</code></td><td>Submit API returned an error</td><td><code>error_code</code></td></tr>
           <tr><td><code>form_success_cta_clicked</code></td><td>"Proceed with My Application" clicked</td><td><code>lead_id</code></td></tr>
-          <tr><td><code>form_exit_shown</code></td><td>Exit screen shown</td><td><code>exit_trigger</code> <code>progress</code></td></tr>
-          <tr><td><code>form_exit_continue</code></td><td>"Continue to Get a Call back" clicked</td><td><code>exit_trigger</code> <code>progress</code></td></tr>
-          <tr><td><code>form_exit_dismissed</code></td><td>"No Thanks, Close" clicked</td><td><code>exit_trigger</code> <code>progress</code></td></tr>
+          <tr><td><code>form_exit_shown</code></td><td>Exit screen shown</td><td><code>exit_trigger</code> <code>progress</code> <code>exit_variant</code></td></tr>
+          <tr><td><code>form_exit_continue</code></td><td>"Continue to Get a Call back" / "Verify OTP &amp; Finish" clicked</td><td><code>exit_trigger</code> <code>progress</code> <code>exit_variant</code></td></tr>
+          <tr><td><code>form_exit_dismissed</code></td><td>"No Thanks, Close" clicked</td><td><code>exit_trigger</code> <code>progress</code> <code>exit_variant</code></td></tr>
         </tbody>
       </table></div>
 
@@ -653,6 +693,8 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
           <tr><td><code>fields_prefilled</code></td><td>array of enum</td><td><code>["name","email","qualification"]</code></td><td>existing_lead</td><td>Fields we filled for them</td></tr>
           <tr><td><code>fields_complete</code></td><td>integer 0–5</td><td><code>5</code></td><td>submit_clicked</td><td>Valid fields at click time</td></tr>
           <tr><td><code>progress</code></td><td>integer 0–5</td><td><code>2</code></td><td>exit_*</td><td>Fields done when exit screen shows</td></tr>
+          <tr><td><code>otp_step</code></td><td>enum</td><td><div class="opts"><code>with_phone</code><code>after_form</code></div></td><td>otp_sent</td><td>When the OTP is collected (step 1 or step 2)</td></tr>
+          <tr><td><code>exit_variant</code></td><td>enum</td><td><div class="opts"><code>default</code><code>otp_pending</code></div></td><td>exit_*</td><td>Which exit screen showed</td></tr>
           <tr><td><code>exit_trigger</code></td><td>enum</td><td><div class="opts"><code>close_button</code><code>outside_click</code><code>esc_key</code></div></td><td>exit_*</td><td>How the visitor tried to close the overlay</td></tr>
           <tr><td><code>lead_id</code></td><td>string</td><td><code>"LD-104382"</code></td><td>lead_captured, submitted, success_cta_clicked</td><td>CRM lead ID, returned when the phone is verified</td></tr>
           <tr><td><code>lead_stage</code></td><td>enum</td><td><div class="opts"><code>phone_verified</code><code>partial</code></div></td><td>lead_captured</td><td>Which capture point fired</td></tr>
@@ -697,6 +739,15 @@ flowchart TD
     G -->|Yes · existing| H[Name, email, qualification<br/>pre-filled · pick course]
     I --> J[Sign Up enabled → Success screen]
     H --> J
+</script>
+<script type="text/plain" id="src-otp2">
+flowchart LR
+    A[Fill all 5 fields<br/>nothing locked] --> B[Sign Up]
+    B --> C[OTP screen · Step 2 of 2]
+    C -->|correct code| D[Lead submitted · Success]
+    C -->|wrong code| E[Boxes turn red · try again / resend]
+    E --> C
+    C -->|Back / Change| A
 </script>
 <script type="text/plain" id="src-exit">
 flowchart LR

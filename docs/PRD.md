@@ -1,6 +1,6 @@
 # PRD: Configurable Lead Form
 
-**Owner:** Abhinav Thakur · **Updated:** 7 Nov 2026 · **Status:** Prototype ready for review<br>
+**Owner:** Abhinav Thakur · **Updated:** 29 Nov 2026 · **Status:** Prototype ready for review<br>
 **Live prototype:** https://abhinavthak.github.io/dypatil-lead-form/ · **Code:** this repo<br>
 **Web version:** https://abhinavthak.github.io/dypatil-lead-form/prd/<br>
 **Jira:** [DEG-10697](https://upgrad-jira.atlassian.net/browse/DEG-10697)<br>
@@ -111,7 +111,7 @@ After a correct OTP we check whether this number is already a lead. That decides
 
 **Rules**
 
-1. **Phone first.** Name, email, qualification and course are **disabled** (greyed out, no lock icon) until the phone is verified.
+1. **Phone first** (OTP in step 1, the default). Name, email, qualification and course are **disabled** (greyed out, no lock icon) until the phone is verified.
    Hovering (or tapping, on mobile) a disabled field shows a tooltip with the reason: *"Verify your phone number first to fill this"*, or *"Enter the OTP sent to your phone to fill this"* once the OTP is sent. Tapping also sends the user back to the phone/OTP step.
 2. **OTP** is sent as soon as a valid 10-digit Indian mobile (starts 6–9) is entered. 4 big boxes, auto-advance,
    paste supported, resend after 30s, **Edit** to change the number.
@@ -119,11 +119,43 @@ After a correct OTP we check whether this number is already a lead. That decides
    what we know (the user can still edit it) and update the existing lead on submit.
 4. **Validation** shows when the user leaves a field they've typed in (*Enter Valid Name*, *Enter Valid Email Id*).
    Untouched empty fields never show errors; the dulled Sign Up already signals "not done".
-5. **Sign Up** stays disabled until every field is valid and the phone is verified. Disabled = the **CTA colour dulled** (about 45%), not grey; it turns full colour when ready. Hovering it (or tapping, on mobile) shows what's left: *"Verify your phone number to continue"*, *"Enter the OTP to continue"*, or *"Add your email and highest qualification to continue"*.
+5. **Sign Up** stays disabled until every field is valid and the phone is verified (in step-2 mode: until the phone number is valid). Disabled = the **CTA colour dulled** (about 45%), not grey; it turns full colour when ready. Hovering it (or tapping, on mobile) shows what's left: *"Verify your phone number to continue"*, *"Enter the OTP to continue"*, or *"Add your email and highest qualification to continue"*.
 6. **Success:** "Thank you, {first name}!" with phone, course and a 3-step "What happens next".
    Two versions: *Proceed with My Application* (button) or *A counsellor will call you* (no button).
 7. Urgency elements are **display only**; they never block submission.
 8. **Course is pre-selected** from the landing page's configured course (e.g. the Product Management page opens with *Online MBA in Product Management*). Until the phone is verified it shows in **grey** (locked); after verification it turns dark and the visitor can change it from the dropdown; if no course is configured, the dropdown starts empty.
+
+### OTP in step 1 or step 2 (configurable)
+
+Marketing chooses **when** the OTP is collected, per page (**Flow → Collect OTP**):
+
+| Setting | How it works |
+| --- | --- |
+| **Step 1: with the phone** (default) | Everything above: the OTP is sent as soon as the number is typed, and the other fields unlock after it's verified. |
+| **Step 2: after Sign Up** | All fields are open from the start; the phone only has to be a valid number. **Sign Up** sends the OTP and the form moves to a separate OTP screen. The lead is submitted automatically once the code is verified. |
+
+```mermaid
+flowchart LR
+    A[Fill all 5 fields<br/>nothing locked] --> B[Sign Up]
+    B --> C[OTP screen<br/>Step 2 of 2]
+    C -->|correct code| D[Lead submitted<br/>Success screen]
+    C -->|wrong code| E[Boxes turn red<br/>try again / resend]
+    E --> C
+    C -->|Back / Change| A
+```
+
+| Details filled | OTP screen | Wrong OTP |
+| --- | --- | --- |
+| <img src="images/otp2-filled.png" width="190"> | <img src="images/otp2-entry.png" width="190"> | <img src="images/otp2-wrong.png" width="190"> |
+| No locked fields, no OTP boxes. Sign Up turns to the CTA colour once all five are valid. | **‹ Back** and a "Step 2 of 2" tag, "Verify your number", the number with a **Change** link, 4 large boxes, resend after 30s, **Verify & {CTA text}** button. | Boxes turn red, "Incorrect OTP. Please try again." |
+
+**Rules (step 2)**
+
+- The card **keeps the same size** on both steps (the OTP screen takes the details step's space), so the overlay never jumps.
+- **Back** / **Change** return to the details with everything still filled in. Changing the number means a new OTP on the next Sign Up.
+- The code is checked as soon as all 4 digits are entered; **Verify & {CTA text}** retries the same code.
+- Existing leads: the lookup runs as soon as a valid number is typed, so known details are pre-filled before the OTP (same as OTP off).
+- Closing the overlay on the OTP screen shows the **OTP pending** exit screen (see [Exit intent](#4-exit-intent)).
 
 ### Lead capture: when details are sent to the CRM
 
@@ -151,6 +183,8 @@ flowchart LR
 - Step 2 can happen more than once (close → reopen → close); each sends the latest values.
 - Step 3 is required and must succeed: if the submit call fails, show an error and keep the form open with **Retry**.
 - A lead marked `submitted` is never downgraded back to `partial` by a later close.
+- **OTP in step 2:** the phone is verified only after Sign Up, so calls 1 and 3 happen together (verify → submit) and
+  closing before verifying sends **nothing** (no verified number yet). That's why the exit screen asks for the OTP.
 
 ### Urgency elements (up to two at a time)
 
@@ -190,6 +224,16 @@ flowchart LR
 | --- | --- |
 | <img src="images/exit-intent.png" width="420"> | <img src="images/mobile-exit-intent.png" width="170"> |
 
+### OTP pending (step-2 OTP only)
+
+| OTP pending |
+| --- |
+| <img src="images/exit-otp-pending.png" width="210"> |
+| "You're one step away, just verify your number". Shows the number, a **Details filled · OTP pending** bar, and **Verify OTP & Finish**, which goes back to the OTP screen (resend timer still running). |
+
+When OTP is collected in step 2 and the visitor closes on the OTP screen, every detail is filled and only the code is
+missing, so this version replaces the "Before you go" screen. It shows **even if exit intent is turned off**.
+
 **Rules**
 
 - **No ✕ button** on the exit screen; clicking outside or pressing Esc does nothing.
@@ -223,6 +267,7 @@ Everything below is set per page through one config object (exportable from the 
 | | **CTA text** | Any label (default "Sign Up", e.g. "Get Free Counselling") |
 | | **CTA colour** | Any colour (Sign Up button; button text is always white) |
 | **Flow** | Verify phone with OTP | On (default) / Off: with Off, fields are never locked |
+| | Collect OTP (when OTP is on) | **Step 1: with the phone** (default) · **Step 2: after Sign Up** |
 | | Success screen | Proceed with application · Wait for callback |
 | **Exit intent** | Show when the form is closed | On / Off |
 | | Show progress | On / Off |
@@ -248,7 +293,7 @@ Every event is pushed to the analytics layer (GTM `dataLayer` → GA4 / Mixpanel
 | `form_overlay_closed` | Overlay closes | `stage` |
 | `form_started` | First interaction with any field | `first_field` |
 | `form_locked_field_tapped` | User taps a locked field | `field` |
-| `form_otp_sent` | OTP requested | `attempt` |
+| `form_otp_sent` | OTP requested | `attempt`, `otp_step` |
 | `form_otp_resent` | "Resend OTP" clicked | `attempt`, `seconds_waited` |
 | `form_otp_failed` | Wrong OTP entered | `attempt` |
 | `form_otp_verified` | OTP correct | `attempts`, `seconds_to_verify`, `lead_type` |
@@ -260,9 +305,9 @@ Every event is pushed to the analytics layer (GTM `dataLayer` → GA4 / Mixpanel
 | `form_submitted` | Lead saved ✅ (**main conversion**) | `lead_id`, `lead_type`, `course`, `course_changed`, `qualification`, `seconds_to_submit` |
 | `form_submit_failed` | Submit API returned an error | `error_code` |
 | `form_success_cta_clicked` | "Proceed with My Application" clicked | `lead_id` |
-| `form_exit_shown` | Exit screen shown | `exit_trigger`, `progress` |
-| `form_exit_continue` | "Continue to Get a Call back" clicked | `exit_trigger`, `progress` |
-| `form_exit_dismissed` | "No Thanks, Close" clicked | `exit_trigger`, `progress` |
+| `form_exit_shown` | Exit screen shown | `exit_trigger`, `progress`, `exit_variant` |
+| `form_exit_continue` | "Continue to Get a Call back" / "Verify OTP & Finish" clicked | `exit_trigger`, `progress`, `exit_variant` |
+| `form_exit_dismissed` | "No Thanks, Close" clicked | `exit_trigger`, `progress`, `exit_variant` |
 
 **Funnel to build:** `form_viewed → form_started → form_otp_sent → form_otp_verified → form_submitted`
 
@@ -303,6 +348,8 @@ Every event is pushed to the analytics layer (GTM `dataLayer` → GA4 / Mixpanel
 | `fields_prefilled` | array of enum | `["name","email","qualification"]` | existing_lead | Fields we filled for them |
 | `fields_complete` | integer 0–5 | `5` | submit_clicked | Valid fields at click time |
 | `progress` | integer 0–5 | `2` | exit_* | Fields done when exit screen shows |
+| `otp_step` | enum | `with_phone` · `after_form` | otp_sent | When the OTP is collected (step 1 or step 2) |
+| `exit_variant` | enum | `default` · `otp_pending` | exit_* | Which exit screen showed |
 | `exit_trigger` | enum | `close_button` · `outside_click` · `esc_key` | exit_* | How the visitor tried to close the overlay |
 | `lead_id` | string | `"LD-104382"` | lead_captured, submitted, success_cta_clicked | CRM lead ID, returned when the phone is verified |
 | `lead_stage` | enum | `phone_verified` · `partial` | lead_captured | Which capture point fired |
