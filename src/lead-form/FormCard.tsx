@@ -218,8 +218,8 @@ function OtpBlock() {
 
 /** Other fields stay locked until the phone is verified (when OTP is on). */
 function useLocked() {
-  const { config, phoneStatus } = useLeadFlow();
-  return config.otp.enabled && phoneStatus !== 'verified';
+  const { config, phoneStatus, otpAfterForm } = useLeadFlow();
+  return config.otp.enabled && !otpAfterForm && phoneStatus !== 'verified';
 }
 
 /** Why a field is disabled, worded for the step the visitor is on. */
@@ -337,9 +337,9 @@ function SelectField({ field, placeholder, options }: { field: Field; placeholde
 }
 
 function PhoneField() {
-  const { values, errors, phoneStatus, setValue, blur, editPhone, config } = useLeadFlow();
+  const { values, errors, phoneStatus, setValue, blur, editPhone, config, otpAfterForm } = useLeadFlow();
   const err = errors.phone;
-  const locked = config.otp.enabled && phoneStatus !== 'editing';
+  const locked = config.otp.enabled && !otpAfterForm && phoneStatus !== 'editing';
   const verified = phoneStatus === 'verified';
   const cls = ['lf-field', 'lf-field--phone'];
   if (err && !locked) cls.push('is-error');
@@ -374,9 +374,6 @@ function PhoneField() {
         )}
       </label>
       {err && !locked && <span className="lf-err">{err}</span>}
-      {config.otp.enabled && phoneStatus === 'editing' && !err && (
-        <span className="lf-hint">We'll send an OTP to verify your number</span>
-      )}
     </div>
   );
 }
@@ -402,10 +399,11 @@ function submitReason(incomplete: Field[], phoneStatus: string, otpOn: boolean) 
 }
 
 export function FormBody() {
-  const { config, phoneStatus, canSubmit, submitting, submit, incomplete } = useLeadFlow();
+  const { config, phoneStatus, canSubmit, submitting, submit, incomplete, otpAfterForm, onOtpStep, editPhone } = useLeadFlow();
   const ctaTip = useTapTip();
-  const ctaReason = submitReason(incomplete, phoneStatus, config.otp.enabled);
-  const showOtp = config.otp.enabled && (phoneStatus === 'otp' || phoneStatus === 'verifying');
+  const otpInline = config.otp.enabled && !otpAfterForm;
+  const ctaReason = submitReason(incomplete, phoneStatus, otpInline);
+  const showOtp = otpInline && (phoneStatus === 'otp' || phoneStatus === 'verifying');
   const formRef = useRef<HTMLFormElement>(null);
 
   // Once verified, move the visitor straight on to the first empty field of the form they're using.
@@ -419,6 +417,34 @@ export function FormBody() {
     }, 50);
     return () => clearTimeout(t);
   }, [phoneStatus]);
+
+  if (onOtpStep) {
+    return (
+      <div className="lf-body lf-body--otp">
+        <button type="button" className="lf-link lf-back" onClick={editPhone} disabled={submitting}>
+          ← Edit details
+        </button>
+        <div className="lf-step-title">Verify your phone number</div>
+        {phoneStatus === 'sending' ? (
+          <div className="lf-step-wait">
+            <Spinner /> Sending OTP…
+          </div>
+        ) : (
+          <OtpBlock />
+        )}
+        {submitting && (
+          <div className="lf-step-wait">
+            <Spinner /> Submitting…
+          </div>
+        )}
+        <div className="lf-grow" />
+        <p className="lf-consent">
+          By submitting this form, you agree to our <a href={config.consent.termsUrl}>Terms of Service</a> &amp;{' '}
+          <a href={config.consent.privacyUrl}>Privacy Policy</a> and to be contacted by us via Call/Email/WhatsApp/SMS.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <form

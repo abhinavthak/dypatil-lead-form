@@ -52,7 +52,7 @@ export const defaultConfig: LeadFormConfig = {
       'Online MBA in Business Analytics',
     ],
   },
-  otp: { enabled: true, length: 4, resendSeconds: 30 },
+  otp: { enabled: true, step: 'with-phone', length: 4, resendSeconds: 30 },
   consent: { termsUrl: '#terms', privacyUrl: '#privacy' },
   success: { variant: 'proceed', proceedUrl: '#apply', counsellorName: 'DY Patil' },
   exitIntent: { enabled: true, showProgress: true },

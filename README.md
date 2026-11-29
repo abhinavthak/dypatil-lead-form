@@ -37,7 +37,7 @@ Mock backend (`src/lead-form/mockApi.ts`):
 | Trigger | On load · after N seconds · after N% scroll · CTA click only |
 | Urgency | Social-proof pill (count) · countdown to a deadline · seats-filled bar (% and batch) |
 | Trust | UGC / NAAC / No-cost EMI strip (badges are data) |
-| Flow | Inline OTP verification on/off · success screen: "Proceed with application" or "Wait for a callback" |
+| Flow | OTP verification on/off, collected in step 1 (with the phone) or step 2 (after Sign Up) · success screen: "Proceed with application" or "Wait for a callback" |
 | Exit intent | Shown when the visitor closes the form overlay before submitting · show "n of 5 done" progress |
 | Brand | Title, subtitle, primary colour |
 

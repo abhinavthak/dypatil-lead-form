@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { LeadExperience, defaultConfig, useLeadOverlay } from '../lead-form';
-import type { Device, LeadFormConfig, OverlayStyle, OverlayTrigger, TrustBadge, TrustStyle, UrgencyElement, UrgencySource } from '../lead-form';
+import type { Device, LeadFormConfig, OtpStep, OverlayStyle, OverlayTrigger, TrustBadge, TrustStyle, UrgencyElement, UrgencySource } from '../lead-form';
 import { DesktopPage, MobilePage } from './Pages';
 import { MAX_URGENCY } from '../lead-form/types';
 import { assets } from '../lead-form/defaults';
@@ -41,6 +41,7 @@ function loadConfig(): LeadFormConfig {
       saved.banner = { ...defaultConfig.banner, ...saved.banner };
       saved.fields = { ...defaultConfig.fields, ...saved.fields };
       saved.brand = { ...defaultConfig.brand, ...saved.brand };
+      saved.otp = { ...defaultConfig.otp, ...saved.otp };
       return { ...defaultConfig, ...saved };
     }
   } catch {
@@ -244,6 +245,17 @@ export default function App() {
 
             <Section title="Flow">
               <Toggle label="Verify phone with OTP" checked={config.otp.enabled} onChange={(v) => set('otp.enabled', v)} />
+              {config.otp.enabled && (
+                <Select<OtpStep>
+                  label="Collect OTP"
+                  value={config.otp.step ?? 'with-phone'}
+                  options={[
+                    ['with-phone', 'Step 1: with the phone number'],
+                    ['after-form', 'Step 2: after Sign Up'],
+                  ]}
+                  onChange={(v) => set('otp.step', v)}
+                />
+              )}
               <Select<'proceed' | 'callback'>
                 label="Success screen"
                 value={config.success.variant}

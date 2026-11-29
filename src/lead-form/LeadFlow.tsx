@@ -34,6 +34,10 @@ interface LeadFlowValue {
   progress: number; // completed fields out of 5
   /** Fields still missing or invalid (phone = not yet verified when OTP is on). */
   incomplete: Field[];
+  /** OTP is collected after the form is filled (step 2) rather than with the phone (step 1). */
+  otpAfterForm: boolean;
+  /** Step 2 is showing: the OTP screen after Sign Up. */
+  onOtpStep: boolean;
   setValue(field: Field, value: string): void;
   blur(field: Field): void;
   setOtp(code: string): void;
@@ -87,6 +91,8 @@ export function LeadFlowProvider({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const phoneRef = useRef('');
+  /** Bumped on every send / edit so a late OTP response can't reopen a step the visitor left. */
+  const otpReq = useRef(0);
 
   // Tick for the resend timer only while an OTP is pending.
   useEffect(() => {
@@ -104,6 +110,12 @@ export function LeadFlowProvider({
   }, [config]);
 
   const otpOn = config.otp.enabled;
+  const otpAfterForm = otpOn && config.otp.step === 'after-form';
+  /** OTP collected inline with the phone (step 1). */
+  const otpInline = otpOn && !otpAfterForm;
+  const onOtpStep = otpAfterForm && phoneStatus !== 'editing' && !submitted;
+  const valuesRef = useRef(values);
+  valuesRef.current = values;
 
   const errors = useMemo(() => {
     const e: Partial<Record<Field, string>> = {};
@@ -115,18 +127,19 @@ export function LeadFlowProvider({
   }, [values, touched]);
 
   const isValid = (f: Field) => validators[f](values[f]) === null;
-  const phoneDone = otpOn ? phoneStatus === 'verified' : isValid('phone');
+  const phoneDone = otpInline ? phoneStatus === 'verified' : isValid('phone');
   const progress = FIELDS.filter((f) => (f === 'phone' ? phoneDone : isValid(f))).length;
   const incomplete = FIELDS.filter((f) => !(f === 'phone' ? phoneDone : isValid(f)));
   const canSubmit = progress === FIELDS.length && !submitting;
 
   const startOtp = useCallback(
     async (phone: string) => {
+      const req = ++otpReq.current;
       setPhoneStatus('sending');
       setOtpState('');
       setOtpError(false);
       await api.sendOtp(phone);
-      if (phoneRef.current !== phone) return; // number edited meanwhile
+      if (phoneRef.current !== phone || otpReq.current !== req) return; // number edited / went back meanwhile
       setResendAt(Date.now() + config.otp.resendSeconds * 1000);
       setNow(Date.now());
       setPhoneStatus('otp');
@@ -162,7 +175,7 @@ export function LeadFlowProvider({
         phoneRef.current = value;
         setTouched((t) => ({ ...t, phone: value.length === 10 ? true : t.phone }));
         if (value.length === 10 && validators.phone(value) === null) {
-          if (otpOn) startOtp(value);
+          if (otpInline) startOtp(value);
           else prefillExisting(value);
         }
       }
@@ -170,7 +183,7 @@ export function LeadFlowProvider({
       setAutofilled((a) => (a[field] ? { ...a, [field]: false } : a));
       setValues((v) => ({ ...v, [field]: value }));
     },
-    [otpOn, startOtp, prefillExisting],
+    [otpInline, startOtp, prefillExisting],
   );
 
   // Leaving an empty field shows nothing (the grey Sign Up already says the form is incomplete);
@@ -181,6 +194,17 @@ export function LeadFlowProvider({
       setTouched((t) => ({ ...t, [field]: true }));
     },
     [values],
+  );
+
+  const finish = useCallback(
+    async (lead: LeadData) => {
+      setSubmitting(true);
+      await api.submitLead(lead);
+      setSubmitting(false);
+      setSubmitted(true);
+      onSubmitted?.(lead);
+    },
+    [api, onSubmitted],
   );
 
   const setOtp = useCallback(
@@ -195,18 +219,20 @@ export function LeadFlowProvider({
       if (phoneRef.current !== phone) return;
       if (ok) {
         setPhoneStatus('verified');
-        prefillExisting(phone);
+        if (otpAfterForm) finish(valuesRef.current);
+        else prefillExisting(phone);
       } else {
         setPhoneStatus('otp');
         setOtpError(true);
       }
     },
-    [api, config.otp.length, prefillExisting],
+    [api, config.otp.length, otpAfterForm, finish, prefillExisting],
   );
 
   const resendOtp = useCallback(() => startOtp(phoneRef.current), [startOtp]);
 
   const editPhone = useCallback(() => {
+    otpReq.current++;
     setPhoneStatus('editing');
     setOtpState('');
     setOtpError(false);
@@ -215,12 +241,13 @@ export function LeadFlowProvider({
   const submit = useCallback(async () => {
     setTouched({ phone: true, name: true, email: true, qualification: true, course: true });
     if (!canSubmit) return;
-    setSubmitting(true);
-    await api.submitLead(values);
-    setSubmitting(false);
-    setSubmitted(true);
-    onSubmitted?.(values);
-  }, [api, canSubmit, values, onSubmitted]);
+    // Step 2: verify the number before the lead goes out.
+    if (otpAfterForm && phoneStatus !== 'verified') {
+      await startOtp(values.phone);
+      return;
+    }
+    await finish(values);
+  }, [canSubmit, otpAfterForm, phoneStatus, startOtp, finish, values]);
 
   const reset = useCallback(() => {
     phoneRef.current = '';
@@ -250,6 +277,8 @@ export function LeadFlowProvider({
     canSubmit,
     incomplete,
     progress,
+    otpAfterForm,
+    onOtpStep,
     setValue,
     blur,
     setOtp,

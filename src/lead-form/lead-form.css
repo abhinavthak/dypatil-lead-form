@@ -405,3 +405,10 @@
   mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%);
 }
 .lf-verified svg { position: static; }
+
+/* Step 2 OTP screen (otp.step = 'after-form') */
+.lf-body--otp { gap: 10px; }
+.lf-back { align-self: flex-start; font-size: 12px; padding: 0; }
+.lf-back:disabled { opacity: 0.5; cursor: default; }
+.lf-step-title { font-size: 14px; font-weight: 600; color: var(--lf-text); }
+.lf-step-wait { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #555; }

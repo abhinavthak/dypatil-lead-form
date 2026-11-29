@@ -12,6 +12,8 @@ export type OverlayStyle =
   | 'bottom-drawer-top-image'
   | 'mobile-popup';
 
+export type OtpStep = 'with-phone' | 'after-form';
+
 export type OverlayTrigger = 'load' | 'delay' | 'scroll' | 'manual';
 
 export type UrgencyElement = 'social-proof' | 'countdown' | 'seats';
@@ -85,7 +87,18 @@ export interface LeadFormConfig {
     /** Course pre-selected for this landing page ('' = none). The visitor can still change it. */
     defaultCourse: string;
   };
-  otp: { enabled: boolean; length: number; resendSeconds: number };
+  otp: {
+    enabled: boolean;
+    /**
+     * When the OTP is collected:
+     * - `with-phone` (step 1): sent as soon as a valid number is typed; other fields unlock after verifying.
+     * - `after-form` (step 2): visitor fills every field first; Sign Up sends the OTP and the lead is
+     *   submitted once it's verified.
+     */
+    step?: OtpStep;
+    length: number;
+    resendSeconds: number;
+  };
   consent: { termsUrl: string; privacyUrl: string };
   success: {
     /** `proceed` shows the "Proceed with My Application" CTA, `callback` only promises a call. */
