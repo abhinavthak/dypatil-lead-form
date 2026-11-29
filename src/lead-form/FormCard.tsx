@@ -126,8 +126,9 @@ export function FormHeader() {
   );
 }
 
-function OtpBlock() {
-  const { values, otp, otpError, phoneStatus, resendIn, setOtp, resendOtp, config } = useLeadFlow();
+function OtpBlock({ showLabel = true }: { showLabel?: boolean }) {
+  const { values, otp, otpError, phoneStatus, resendIn, setOtp, resendOtp, config, submitting } = useLeadFlow();
+  const busy = phoneStatus === 'verifying' || phoneStatus === 'sending' || submitting;
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const len = config.otp.length;
 
@@ -170,9 +171,11 @@ function OtpBlock() {
 
   return (
     <div className={`lf-otp${otpError ? ' is-error' : ''}`} role="group" aria-label="One-time password">
-      <div className="lf-otp__label">
-        Enter {len}-digit OTP sent to <b>{formatPhone(values.phone)}</b>
-      </div>
+      {showLabel && (
+        <div className="lf-otp__label">
+          Enter {len}-digit OTP sent to <b>{formatPhone(values.phone)}</b>
+        </div>
+      )}
       <div className="lf-otp__boxes" onPaste={onPaste} style={{ gridTemplateColumns: `repeat(${len}, 1fr)` }}>
         {Array.from({ length: len }).map((_, i) => (
             <input
@@ -184,7 +187,7 @@ function OtpBlock() {
               autoComplete={i === 0 ? 'one-time-code' : 'off'}
               aria-label={`OTP digit ${i + 1}`}
               value={otp[i] ?? ''}
-              disabled={phoneStatus === 'verifying'}
+              disabled={busy}
               onChange={(e) => onChange(i, e.target.value)}
               onKeyDown={(e) => onKey(i, e)}
               onFocus={(e) => e.target.select()}
@@ -196,12 +199,14 @@ function OtpBlock() {
           <span className="lf-otp__err" role="alert">
             Incorrect OTP. Please try again.
           </span>
-        ) : phoneStatus === 'verifying' ? (
+        ) : phoneStatus === 'verifying' || submitting ? (
           <span>Verifying…</span>
         ) : (
           <span />
         )}
-        {resendIn > 0 ? (
+        {phoneStatus === 'sending' ? (
+          <span />
+        ) : resendIn > 0 ? (
           <span>Resend OTP in 0:{pad(resendIn)}</span>
         ) : (
           <span>
@@ -398,8 +403,54 @@ function submitReason(incomplete: Field[], phoneStatus: string, otpOn: boolean) 
   return `Add your ${list} to continue`;
 }
 
+const BackArrow = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <path d="M10 3 5 8l5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/** Step 2 (otp.step = 'after-form'): verify the number, then the lead is submitted. */
+function OtpStep() {
+  const { config, values, otp, otpError, phoneStatus, submitting, setOtp, editPhone } = useLeadFlow();
+  const sending = phoneStatus === 'sending';
+  const busy = sending || phoneStatus === 'verifying' || submitting;
+  const ready = otp.length === config.otp.length && !otpError;
+  return (
+    <div className="lf-step lf-step--otp">
+      <div className="lf-step__top">
+        <button type="button" className="lf-back" onClick={editPhone} disabled={busy}>
+          <BackArrow /> Back
+        </button>
+        <span className="lf-step__count">Step 2 of 2</span>
+      </div>
+      <div className="lf-step__head">
+        <h3 className="lf-step__title">Verify your number</h3>
+        <p className="lf-step__sub">
+          {sending ? 'Sending a code to ' : `Enter the ${config.otp.length}-digit code sent to `}
+          <b>{formatPhone(values.phone)}</b>
+          {!busy && (
+            <>
+              {' '}
+              <button type="button" className="lf-link lf-link--u" onClick={editPhone}>
+                Change
+              </button>
+            </>
+          )}
+        </p>
+      </div>
+      <OtpBlock showLabel={false} />
+      <div className="lf-grow" />
+      <div className="lf-submitwrap">
+        <button type="button" className="lf-submit" disabled={!ready || busy} onClick={() => setOtp(otp)}>
+          {busy && !sending ? <Spinner /> : `Verify & ${config.brand.ctaText?.trim() || 'Sign Up'}`}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function FormBody() {
-  const { config, phoneStatus, canSubmit, submitting, submit, incomplete, otpAfterForm, onOtpStep, editPhone } = useLeadFlow();
+  const { config, phoneStatus, canSubmit, submitting, submit, incomplete, otpAfterForm, onOtpStep } = useLeadFlow();
   const ctaTip = useTapTip();
   const otpInline = config.otp.enabled && !otpAfterForm;
   const ctaReason = submitReason(incomplete, phoneStatus, otpInline);
@@ -409,42 +460,14 @@ export function FormBody() {
   // Once verified, move the visitor straight on to the first empty field of the form they're using.
   useEffect(() => {
     const form = formRef.current;
-    if (phoneStatus !== 'verified' || !form) return;
+    if (phoneStatus !== 'verified' || !form || otpAfterForm) return;
     const t = setTimeout(() => {
       const active = document.activeElement;
       if (active && active !== document.body && !form.contains(active)) return;
       form.querySelector<HTMLInputElement>('.lf-fields input:not([type="tel"]):placeholder-shown:not(:disabled)')?.focus();
     }, 50);
     return () => clearTimeout(t);
-  }, [phoneStatus]);
-
-  if (onOtpStep) {
-    return (
-      <div className="lf-body lf-body--otp">
-        <button type="button" className="lf-link lf-back" onClick={editPhone} disabled={submitting}>
-          ← Edit details
-        </button>
-        <div className="lf-step-title">Verify your phone number</div>
-        {phoneStatus === 'sending' ? (
-          <div className="lf-step-wait">
-            <Spinner /> Sending OTP…
-          </div>
-        ) : (
-          <OtpBlock />
-        )}
-        {submitting && (
-          <div className="lf-step-wait">
-            <Spinner /> Submitting…
-          </div>
-        )}
-        <div className="lf-grow" />
-        <p className="lf-consent">
-          By submitting this form, you agree to our <a href={config.consent.termsUrl}>Terms of Service</a> &amp;{' '}
-          <a href={config.consent.privacyUrl}>Privacy Policy</a> and to be contacted by us via Call/Email/WhatsApp/SMS.
-        </p>
-      </div>
-    );
-  }
+  }, [phoneStatus, otpAfterForm]);
 
   return (
     <form
@@ -456,6 +479,9 @@ export function FormBody() {
         submit();
       }}
     >
+      {/* Both steps share one grid cell, so the card keeps the size of the (taller) details step. */}
+      <div className="lf-steps">
+      <div className={`lf-step${onOtpStep ? ' is-behind' : ''}`} aria-hidden={onOtpStep || undefined}>
       <div className="lf-fields">
         <PhoneField />
         {showOtp && <OtpBlock />}
@@ -475,6 +501,9 @@ export function FormBody() {
           {submitting ? <Spinner /> : config.brand.ctaText?.trim() || 'Sign Up'}
         </button>
         {!canSubmit && !submitting && <span className="lf-sr">{ctaReason}</span>}
+      </div>
+      </div>
+      {onOtpStep && <OtpStep />}
       </div>
       <p className="lf-consent">
         By submitting this form, you agree to our <a href={config.consent.termsUrl}>Terms of Service</a> &amp;{' '}

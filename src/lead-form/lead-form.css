@@ -406,9 +406,31 @@
 }
 .lf-verified svg { position: static; }
 
-/* Step 2 OTP screen (otp.step = 'after-form') */
-.lf-body--otp { gap: 10px; }
-.lf-back { align-self: flex-start; font-size: 12px; padding: 0; }
-.lf-back:disabled { opacity: 0.5; cursor: default; }
-.lf-step-title { font-size: 14px; font-weight: 600; color: var(--lf-text); }
-.lf-step-wait { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #555; }
+/* ---------- Steps (otp.step = 'after-form') ---------- */
+/* Both steps sit in one grid cell: the card is always as tall as the details step, so it never jumps. */
+.lf-steps { display: grid; flex: 1; }
+.lf-step { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; }
+.lf-step.is-behind { visibility: hidden; pointer-events: none; }
+.lf-step--otp { gap: 14px; animation: lf-step-in 0.22s ease-out; }
+@keyframes lf-step-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lf-step--otp { animation: none; } }
+.lf-step__top { display: flex; align-items: center; justify-content: space-between; }
+.lf-back {
+  display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px 0 6px; margin-left: -6px;
+  border: 0; border-radius: 999px; background: none; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 500; color: #444; transition: background 0.15s;
+}
+.lf-back:hover:not(:disabled) { background: #f1f2f4; }
+.lf-back:disabled { opacity: 0.45; cursor: default; }
+.lf-step__count {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase;
+  color: var(--lf-primary); background: color-mix(in srgb, var(--lf-primary) 9%, #fff);
+  padding: 3px 8px; border-radius: 999px;
+}
+.lf-step__head { display: flex; flex-direction: column; gap: 4px; }
+.lf-step__title { margin: 0; font-size: 17px; line-height: 22px; font-weight: 600; color: var(--lf-text); }
+.lf-step__sub { margin: 0; font-size: 12px; line-height: 17px; color: #555; }
+.lf-step__sub b { color: var(--lf-text); font-weight: 600; white-space: nowrap; }
+.lf-step--otp .lf-otp { padding: 0; }
+.lf-step--otp .lf-otp__boxes input { height: 50px; font-size: 22px; }
+.lf-step--otp .lf-otp__meta { font-size: 11px; }
