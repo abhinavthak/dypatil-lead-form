@@ -292,6 +292,10 @@
   color: #fff; font-size: 8px; display: flex; align-items: center; padding-left: 7px; white-space: nowrap;
 }
 .lf-exit__progress span { font-size: 9px; font-weight: 600; }
+.lf-exit__text b { color: #111; font-weight: 600; white-space: nowrap; }
+/* OTP pending: the label sits in the unfilled end. */
+.lf-exit--otp .lf-exit__progress { padding-right: 6px; }
+.lf-exit--otp .lf-exit__progress span { position: relative; color: #d9730d; font-size: 8px; }
 .lf-exit__stats { display: flex; margin: 36px 0 44px; width: 100%; }
 .lf-exit__stats > div { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .lf-exit__stats > div + div { border-left: 1px solid #e3d3ad; }

@@ -78,7 +78,8 @@ function Controller({ config, device, scrollRoot, onFocusBanner, children }: Lea
   const requestClose = () => {
     if (view === 'exit' && !flow.submitted) return; // only "No Thanks, Close" or "Continue" leave the exit screen
     // Exit intent: closing the form before submitting shows the "Before you go" screen (every time).
-    if (view === 'form' && !flow.submitted && config.exitIntent.enabled) {
+    // Closing on the step-2 OTP screen always shows it: the lead is filled in and only needs the code.
+    if (view === 'form' && !flow.submitted && (config.exitIntent.enabled || flow.onOtpStep)) {
       setView('exit');
       return;
     }
