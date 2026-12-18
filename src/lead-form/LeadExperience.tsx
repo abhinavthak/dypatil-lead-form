@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { LeadFlowProvider, useLeadFlow } from './LeadFlow';
 import { FormPanel } from './FormCard';
@@ -352,10 +352,40 @@ function Controller({ config, device, scrollRoot, onFocusBanner, children }: Lea
   );
 }
 
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** Fade a box in whenever `key` changes after the first render: a panel swap (form → success) that changes the box's
+ * size then reads as a transition instead of a jump. */
+function useSwapFade(ref: React.RefObject<HTMLElement | null>, key: string, from: Keyframe) {
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (reducedMotion()) return;
+    ref.current?.animate?.([from, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+}
+
 /** Inline form for the hero banner. */
 export function BannerForm() {
   const { submitted, config, source, setSource } = useLeadFlow();
   const overlayOpen = useLeadOverlay().open;
+  // Keep the card at least as tall as the form was, so the page under it doesn't jump when it turns into the success screen.
+  const box = useRef<HTMLDivElement>(null);
+  const formHeight = useRef(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    if (!submitted) {
+      el.style.minHeight = '';
+      formHeight.current = el.offsetHeight; // re-measured every render: the OTP row changes it
+    } else if (formHeight.current) el.style.minHeight = `${formHeight.current}px`;
+  });
+  const col = useRef<HTMLDivElement>(null);
+  useSwapFade(col, submitted ? 'success' : 'form', { opacity: 0, transform: 'translateY(6px)' });
   if (!config.banner.enabled) return null;
   // The banner shows a CTA's intent only when that CTA sent the visitor here (no overlay); otherwise default copy.
   const pageIntent = config.pageIntent ?? 'default';
@@ -364,13 +394,14 @@ export function BannerForm() {
   const image = config.banner.showImage && config.banner.image && !submitted ? config.banner.image : null;
   return (
     <div
+      ref={box}
       className={`lf lf-card lf-card--banner${image ? ' has-image' : ''}${styleClass(config)}`}
       style={themeVars(config)}
       // Typing here after using the overlay: the lead now comes from the banner.
       onFocusCapture={() => !overlayOpen && source.surface !== 'banner' && !submitted && setSource({ intent: pageIntent, trigger: 'banner', surface: 'banner' })}
     >
       <IntentCtx.Provider value={intent}>
-        <div className="lf-card__col">
+        <div className="lf-card__col" ref={col}>
           {image && <img className="lf-top-img" src={image} alt="" />}
           {submitted ? <SuccessPanel /> : <FormPanel />}
         </div>
@@ -415,10 +446,13 @@ function Overlay({
   }, [onClose]);
 
   const isExit = screen === 'exit';
+  const shellRef = useRef<HTMLDivElement>(null);
+  useSwapFade(shellRef, screen, { opacity: 0, transform: shell === 'drawer' ? 'translateY(10px)' : 'scale(0.97)' });
   return (
     <div className={`lf lf-overlay lf-overlay--${shell}${styleClass(config)}`} style={themeVars(config)}>
       <div className="lf-backdrop" onClick={onClose} />
       <div
+        ref={shellRef}
         className={`lf-shell lf-shell--${shell}${image === 'side' ? ' has-side' : ''}${isExit ? ' is-exit' : ''}${screen === 'success' ? ' is-success' : ''}`}
         role="dialog"
         aria-modal="true"
