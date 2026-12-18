@@ -12,12 +12,12 @@ const steps = [
 
 /** `previewIntent`: show this intent's success screen with sample details (copy editing), not a real lead's. */
 export function SuccessPanel({ previewIntent, onBack }: { previewIntent?: LeadIntent; onBack?(): void } = {}) {
-  const { config, values, source } = useLeadFlow();
+  const { config, values, source, country } = useLeadFlow();
   // The success screen follows the intent the lead was submitted with (e.g. brochure → download button).
   const copy = intentCopy(config, previewIntent ?? source.intent);
   const sample = previewIntent !== undefined;
   const firstName = values.name.trim().split(/\s+/)[0] || (sample ? 'Priya' : 'there');
-  const phone = <b>{formatPhone(values.phone || (sample ? '9876543210' : ''))}</b>;
+  const phone = <b>{formatPhone(values.phone || (sample ? '9876543210' : ''), values.phone ? country.dial : '91')}</b>;
   const proceed = config.success.variant === 'proceed';
   // "Wait for a callback" promises only a call, so the Default intent shows no button then.
   const button = (previewIntent ?? source.intent) === 'default' && !proceed ? undefined : copy.successCta;

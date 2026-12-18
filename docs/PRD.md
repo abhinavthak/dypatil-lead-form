@@ -117,8 +117,13 @@ After a correct OTP we check whether this number is already a lead. That decides
 
 1. **Phone first** (OTP in step 1, the default). Name, email, qualification and course are **disabled** (greyed out, no lock icon) until the phone is verified.
    Hovering (or tapping, on mobile) a disabled field shows a tooltip with the reason: *"Verify your phone number first to fill this"*, or *"Enter the OTP sent to your phone to fill this"* once the OTP is sent. Tapping also sends the user back to the phone/OTP step.
-2. **OTP** is sent as soon as a valid 10-digit Indian mobile (starts 6–9) is entered. 4 big boxes, auto-advance,
+2. **OTP** is sent as soon as a valid mobile number is entered (India: 10 digits starting 6–9). 4 big boxes, auto-advance,
    paste supported, resend after 30s, **Edit** to change the number.
+   **Country code dropdown** (on by default): flag, dial code and chevron in the phone field open a searchable list
+   (India first, then UK, UAE, US, Canada, Singapore, Saudi Arabia, Qatar, Australia, Nepal, Oman, Kuwait), keyboard
+   and click. Each country has its own number length (e.g. UAE 9 digits starting 5); the OTP is sent when the number
+   is complete. Changing the country cancels a pending OTP. It is locked once the OTP is sent (**Edit** unlocks it).
+   OTP and lookup calls use the international number (`+971501234567`); the lead carries `dialCode`. Off = +91 only.
 3. **New vs existing lead:** after verification we look the number up. New → empty fields; existing → pre-fill
    what we know (the user can still edit it) and update the existing lead on submit.
 4. **Validation** shows when the user leaves a field they've typed in (*Enter Valid Name*, *Enter Valid Email Id*).

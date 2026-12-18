@@ -42,7 +42,7 @@ Mock backend (`src/lead-form/mockApi.ts`):
 | Trust | UGC / NAAC / No-cost EMI strip (badges are data) |
 | Flow | OTP verification on/off, collected in step 1 (with the phone) or step 2 (after Sign Up) · success screen: "Proceed with application" or "Wait for a callback" |
 | Exit intent | Shown when the visitor closes the form overlay before submitting · every time, once, or up to N times per browser session · show "n of 5 done" progress |
-| Brand | Title, subtitle, primary colour · form style: classic or labelled card (labels above fields, tinted inline card) |
+| Brand | Title, subtitle, primary colour · form style: classic or labelled card (labels above fields, tinted inline card) · country code dropdown (12 countries, per-country number rules) |
 
 The banner and overlay share one lead state, so anything typed in one carries over to the other.
 

@@ -157,6 +157,8 @@ export interface LeadFormConfig {
     courses: string[];
     /** Course pre-selected for this landing page ('' = none). The visitor can still change it. */
     defaultCourse: string;
+    /** Country code dropdown on the phone field (India first). Off = India (+91) only. Default on. */
+    countryPicker?: boolean;
   };
   otp: {
     enabled: boolean;
@@ -198,13 +200,17 @@ export interface LeadFormConfig {
 }
 
 export interface LeadData {
+  /** National number, digits only. */
   phone: string;
+  /** Country dial code with "+", e.g. "+91". Set when the lead is submitted. */
+  dialCode?: string;
   name: string;
   email: string;
   qualification: string;
   course: string;
 }
 
+/** Phone numbers passed to these calls are international, e.g. "+919876543210". */
 export interface LeadApi {
   sendOtp(phone: string): Promise<void>;
   verifyOtp(phone: string, code: string): Promise<boolean>;

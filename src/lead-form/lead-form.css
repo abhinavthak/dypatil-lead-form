@@ -357,34 +357,77 @@
 .lf-submit .lf-spinner { color: var(--lf-cta-text, #fff); margin: 0; }
 @keyframes lf-spin { to { transform: rotate(360deg); } }
 
+/* ---------- Country code picker (phone field) ---------- */
+.lf-field--phone:has(.lf-ccpick) { padding-left: 0; }
+.lf-ccpick { display: flex; align-self: stretch; }
+.lf-ccbtn {
+  display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 9px 0 11px; border: 0; background: none;
+  cursor: pointer; font-size: 13px; color: #333; border-radius: 7px 0 0 7px;
+}
+.lf-ccbtn svg, .lf-ccpop svg { position: static; }
+.lf-ccbtn svg:last-child { color: #666; }
+.lf-ccbtn:disabled { cursor: default; color: #777; }
+.lf-ccbtn:focus-visible { outline: 2px solid var(--lf-primary); outline-offset: -2px; }
+.lf-ccdiv { width: 1px; align-self: stretch; background: #d6d6de; flex-shrink: 0; }
+.lf-flagsvg { flex-shrink: 0; display: block; }
+.lf-ccpop {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: 240px; padding: 6px;
+  background: #fff; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+.lf-ccpop__search {
+  width: 100%; height: 34px; margin-bottom: 4px; padding: 0 8px; border: 0; border-bottom: 1px solid #eee; outline: 0;
+  font: inherit; font-size: 12.5px; color: var(--lf-text); background: none;
+}
+.lf-ccpop__search::placeholder { color: #9a9aa3; }
+.lf-ccpop ul { list-style: none; margin: 0; padding: 0; max-height: 200px; overflow-y: auto; }
+.lf-ccpop li { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: 6px; font-size: 12.5px; color: #222; cursor: pointer; }
+.lf-ccpop li.is-active { background: #f3f3f7; }
+.lf-ccpop li.is-current .lf-ccpop__name { color: var(--lf-primary); font-weight: 500; }
+.lf-ccpop__name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lf-ccpop__dial { color: #777; font-size: 12px; }
+.lf-ccpop__none { color: #888; cursor: default !important; }
+
 /* ---------- Labelled card style (brand.formStyle = 'card') ---------- */
+/* Measured from the reference: #f0f0f7 fields with a soft shadow, 11px labels, 48px CTA with shadow. */
 .lf--card {
   --lf-card-bg: color-mix(in srgb, var(--lf-primary) 9%, #fff);
-  --lf-input-bg: #f1f1f6;
+  --lf-input-bg: #f0f0f7;
 }
 .lf--card .lf-head { text-align: left; padding-top: 24px; }
-.lf--card .lf-title { color: var(--lf-primary); font-size: 21px; font-weight: 500; letter-spacing: 0; }
-.lf--card .lf-sub { color: #555; }
-.lf--card .lf-fields { gap: 10px; }
-.lf-flabel { margin: 0 0 4px 1px; font-size: 11.5px; line-height: 16px; font-weight: 500; color: #111; }
-.lf-flabel i { font-style: normal; color: var(--lf-error); margin-left: 2px; }
-.lf--card .lf-field { border-color: transparent; border-radius: 6px; background: var(--lf-input-bg); }
+.lf--card .lf-title { color: var(--lf-primary); font-size: 21px; line-height: 30px; font-weight: 500; letter-spacing: 0; }
+.lf--card .lf-sub { margin-top: 4px; color: #555; }
+.lf--card .lf-fields { gap: 14px; }
+.lf-flabel { margin: 0 0 6px; font-size: 11px; line-height: 14px; font-weight: 500; color: #393939; }
+.lf-flabel i { font-style: normal; color: #e7000b; margin-left: 2px; }
+.lf--card .lf-field {
+  height: 38px; border-color: transparent; border-radius: 6px; background: var(--lf-input-bg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+}
+.lf--card .lf-field input, .lf--card .lf-field select { font-size: 14px; color: #464646; }
+.lf--card .lf-field input::placeholder, .lf--card .lf-field select.is-placeholder { color: #8b8b95; }
+.lf--card .lf-field--select > svg { stroke: #777; }
 .lf--card .lf-field.is-filled { border-color: transparent; background: var(--lf-input-bg); }
-.lf--card .lf-field.is-locked { border-color: transparent; background: color-mix(in srgb, var(--lf-input-bg) 60%, #fff); }
 /* Pre-filled for an existing lead: keep the light-blue hint from the classic style. */
 .lf--card .lf-field.is-filled.is-auto { background: var(--lf-filled); }
+/* Locked until the phone is verified: same field, greyed text (the tooltip says why). */
+.lf--card .lf-field.is-locked { border-color: transparent; background: var(--lf-input-bg); }
 .lf--card .lf-field.is-verified { border-color: #b9e2cb; background: #f5fbf8; }
 .lf--card .lf-field:focus-within { border-color: var(--lf-primary); background: #fff; }
 .lf--card .lf-field.is-error { border-color: var(--lf-error); background: #fff; }
-.lf--card .lf-submit { height: 46px; border-radius: 4px; }
-.lf--card .lf-consent, .lf--card .lf-api-err { text-align: left; }
+.lf--card .lf-ccbtn { font-size: 14px; color: #464646; }
+.lf--card .lf-ccdiv { background: #dcdce6; }
+.lf--card .lf-submitwrap { margin-top: 22px; }
+.lf--card .lf-submit { height: 48px; border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); }
+.lf--card .lf-submit:disabled { box-shadow: none; }
+.lf--card .lf-consent { margin-top: 10px; font-size: 11px; line-height: 16px; color: #666; text-align: left; }
+.lf--card .lf-consent a { color: var(--lf-primary); font-weight: 400; }
+.lf--card .lf-api-err { text-align: left; }
 
 /* Inline (banner) form: tinted card, two opposite corners rounded, no shadow. */
 .lf--card.lf-card--banner { background: var(--lf-card-bg); border-radius: 0 42px; box-shadow: none; }
-.lf--card.lf-card--banner { --lf-input-bg: color-mix(in srgb, var(--lf-card-bg) 35%, #fff); }
-.lf--card.lf-card--banner .lf-head { padding: 34px 30px 0; }
-.lf--card.lf-card--banner .lf-body { padding: 14px 30px 0; }
-.lf--card.lf-card--banner .lf-consent { margin-bottom: 22px; }
+.lf--card.lf-card--banner .lf-head { padding: 40px 39px 0; }
+.lf--card.lf-card--banner .lf-body { padding: 20px 39px 0; }
+.lf--card.lf-card--banner .lf-consent { margin-bottom: 26px; }
 .lf--card.lf-card--banner .lf-urgency { background: color-mix(in srgb, var(--lf-card-bg) 55%, #fff); }
 
 /* Popup + side image: the image sits inside the popup as a rounded card. */
@@ -480,8 +523,8 @@
 
 /* Labelled card on phones: keep the leaf shape, tighten the padding. */
 @container (max-width: 400px) {
-  .lf--card.lf-card--banner .lf-head { padding: 26px 18px 0; }
-  .lf--card.lf-card--banner .lf-body { padding: 12px 18px 0; }
+  .lf--card.lf-card--banner .lf-head { padding: 28px 20px 0; }
+  .lf--card.lf-card--banner .lf-body { padding: 16px 20px 0; }
   .lf--card .lf-title { font-size: 19px; line-height: 26px; }
 }
 @media (max-width: 760px) {

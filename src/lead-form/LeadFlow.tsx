@@ -1,21 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Device, LeadApi, LeadData, LeadFormConfig, LeadSource } from './types';
+import { countryOf, formatPhone as fmt, isValidPhone } from './countries';
+import type { Country, CountryIso } from './countries';
 
-export type Field = keyof LeadData;
+export type Field = Exclude<keyof LeadData, 'dialCode'>;
 export type PhoneStatus = 'editing' | 'sending' | 'otp' | 'verifying' | 'verified';
 
 const FIELDS: Field[] = ['phone', 'name', 'email', 'qualification', 'course'];
 
-const validators: Record<Field, (v: string) => string | null> = {
-  phone: (v) => (/^[6-9]\d{9}$/.test(v) ? null : 'Enter Valid Phone Number'),
+const validators: Record<Field, (v: string, c: Country) => string | null> = {
+  phone: (v, c) => (isValidPhone(v, c) ? null : 'Enter Valid Phone Number'),
   name: (v) => (/^[A-Za-z][A-Za-z .']{1,}$/.test(v.trim()) ? null : 'Enter Valid Name'),
   email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? null : 'Enter Valid Email Id'),
   qualification: (v) => (v ? null : 'Select Highest Qualification'),
   course: (v) => (v ? null : 'Select Course'),
 };
 
-export const formatPhone = (p: string) => `+91 ${p.slice(0, 5)} ${p.slice(5)}`;
+/** Formats a national number with its dial code (India by default). */
+export const formatPhone = (p: string, dial = '91') => fmt(p, dial);
 
 interface LeadFlowValue {
   config: LeadFormConfig;
@@ -38,6 +41,9 @@ interface LeadFlowValue {
   otpAfterForm: boolean;
   /** Step 2 is showing: the OTP screen after Sign Up. */
   onOtpStep: boolean;
+  /** Country of the phone number (dial code + length rules). */
+  country: Country;
+  setCountry(iso: CountryIso): void;
   /** A request to the backend failed (send OTP, verify OTP, submit). Shown until the next attempt. */
   apiError: string | null;
   /** Where this lead is coming from (intent + trigger). The last surface the visitor used wins. */
@@ -103,6 +109,12 @@ export function LeadFlowProvider({
     setSourceState(s);
   }, []);
   const phoneRef = useRef('');
+  const [countryIso, setCountryIso] = useState<CountryIso>('IN');
+  const country = countryOf(config.fields.countryPicker === false ? 'IN' : countryIso);
+  const countryRef = useRef(country);
+  countryRef.current = country;
+  /** International number for the API, e.g. +919876543210. */
+  const intl = (digits: string) => `+${countryRef.current.dial}${digits}`;
   /** Bumped on every send / edit so a late OTP response can't reopen a step the visitor left. */
   const otpReq = useRef(0);
 
@@ -141,13 +153,13 @@ export function LeadFlowProvider({
   const errors = useMemo(() => {
     const e: Partial<Record<Field, string>> = {};
     for (const f of FIELDS) {
-      const msg = validators[f](values[f]);
+      const msg = validators[f](values[f], country);
       if (msg && touched[f]) e[f] = msg;
     }
     return e;
-  }, [values, touched]);
+  }, [values, touched, country]);
 
-  const isValid = (f: Field) => validators[f](values[f]) === null;
+  const isValid = (f: Field) => validators[f](values[f], country) === null;
   const phoneDone = otpInline ? phoneStatus === 'verified' : isValid('phone');
   const progress = FIELDS.filter((f) => (f === 'phone' ? phoneDone : isValid(f))).length;
   const incomplete = FIELDS.filter((f) => !(f === 'phone' ? phoneDone : isValid(f)));
@@ -161,7 +173,7 @@ export function LeadFlowProvider({
       setOtpError(false);
       setApiError(null);
       try {
-        await api.sendOtp(phone);
+        await api.sendOtp(intl(phone));
       } catch {
         if (otpReq.current !== req) return;
         setPhoneStatus('editing');
@@ -178,7 +190,7 @@ export function LeadFlowProvider({
 
   const prefillExisting = useCallback(
     async (phone: string) => {
-      const found = await api.lookupLead(phone).catch(() => null);
+      const found = await api.lookupLead(intl(phone)).catch(() => null);
       if (!found || phoneRef.current !== phone) return;
       const filled: Partial<Record<Field, boolean>> = {};
       setValues((v) => {
@@ -200,13 +212,14 @@ export function LeadFlowProvider({
     (field: Field, raw: string) => {
       let value = raw;
       if (field === 'phone') {
-        value = raw.replace(/\D/g, '').slice(0, 10);
+        const c = countryRef.current;
+        value = raw.replace(/\D/g, '').slice(0, c.length);
         phoneRef.current = value;
-        setTouched((t) => ({ ...t, phone: value.length === 10 ? true : t.phone }));
+        setTouched((t) => ({ ...t, phone: value.length === c.length ? true : t.phone }));
         setApiError(null);
         // Saved details are only filled in after the number is verified (step-1 OTP). Without that check anyone
         // could type a number and see its owner's name and email.
-        if (value.length === 10 && validators.phone(value) === null && otpInline) startOtp(value);
+        if (isValidPhone(value, c) && otpInline) startOtp(value);
       }
       if (field === 'course') courseTouched.current = true;
       setAutofilled((a) => (a[field] ? { ...a, [field]: false } : a));
@@ -230,7 +243,7 @@ export function LeadFlowProvider({
       setSubmitting(true);
       setApiError(null);
       try {
-        await api.submitLead(lead, sourceRef.current);
+        await api.submitLead({ ...lead, dialCode: `+${countryRef.current.dial}` }, sourceRef.current);
       } catch {
         setSubmitting(false);
         setApiError("We couldn't send your details. Please try again.");
@@ -254,7 +267,7 @@ export function LeadFlowProvider({
       setPhoneStatus('verifying');
       let ok: boolean;
       try {
-        ok = await api.verifyOtp(phone, clean);
+        ok = await api.verifyOtp(intl(phone), clean);
       } catch {
         if (phoneRef.current !== phone) return;
         setPhoneStatus('otp');
@@ -276,6 +289,25 @@ export function LeadFlowProvider({
 
   const resendOtp = useCallback(() => startOtp(phoneRef.current), [startOtp]);
 
+  /** New country: cancel any OTP in flight, trim the number to the new length and re-check it. */
+  const setCountry = useCallback(
+    (iso: CountryIso) => {
+      const c = countryOf(iso);
+      otpReq.current++;
+      countryRef.current = c;
+      setCountryIso(iso);
+      setPhoneStatus('editing');
+      setOtpState('');
+      setOtpError(false);
+      setApiError(null);
+      const digits = phoneRef.current.slice(0, c.length);
+      phoneRef.current = digits;
+      setValues((v) => ({ ...v, phone: digits }));
+      if (isValidPhone(digits, c) && otpInline) startOtp(digits);
+    },
+    [otpInline, startOtp],
+  );
+
   const editPhone = useCallback(() => {
     otpReq.current++;
     setPhoneStatus('editing');
@@ -296,6 +328,7 @@ export function LeadFlowProvider({
 
   const reset = useCallback(() => {
     phoneRef.current = '';
+    setCountryIso('IN');
     courseTouched.current = false;
     setValues(initialValues(config));
     setTouched({});
@@ -325,6 +358,8 @@ export function LeadFlowProvider({
     progress,
     otpAfterForm,
     onOtpStep,
+    country,
+    setCountry,
     apiError,
     source,
     setSource,

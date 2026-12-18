@@ -419,6 +419,8 @@ export default function App() {
                 ]}
                 onChange={(v) => set('brand.formStyle', v)}
               />
+              <Toggle label="Country code dropdown" checked={config.fields.countryPicker !== false} onChange={(v) => set('fields.countryPicker', v)} />
+              <p className="pg-small">Searchable list, India first. Each country checks its own number length. Off = +91 only.</p>
               {config.brand.formStyle === 'card' && (
                 <>
                   <ColorField

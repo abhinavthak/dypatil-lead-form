@@ -45,6 +45,7 @@ export const defaultConfig: LeadFormConfig = {
     ],
   },
   fields: {
+    countryPicker: true,
     defaultCourse: 'Online MBA in Product Management',
     qualifications: ['12th Pass', 'Diploma', 'Graduate', 'Post Graduate', 'Working Professional'],
     courses: [

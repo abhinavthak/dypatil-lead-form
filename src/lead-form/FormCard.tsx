@@ -7,6 +7,8 @@ import type { ClipboardEvent, KeyboardEvent } from 'react';
 import { formatPhone, useLeadFlow } from './LeadFlow';
 import type { Field } from './LeadFlow';
 import { assets } from './defaults';
+import { COUNTRIES, Flag } from './countries';
+import type { CountryIso } from './countries';
 import { intentCopy, useSurfaceIntent } from './intent';
 import { formatDeadline, useCountdown } from './useCountdown';
 import { Chevron, Spinner, Users, VerifiedTick, trustIcons } from './icons';
@@ -129,7 +131,7 @@ export function FormHeader() {
 }
 
 function OtpBlock({ showLabel = true }: { showLabel?: boolean }) {
-  const { values, otp, otpError, phoneStatus, resendIn, setOtp, resendOtp, config, submitting, apiError } = useLeadFlow();
+  const { values, otp, otpError, phoneStatus, resendIn, setOtp, resendOtp, config, submitting, apiError, country } = useLeadFlow();
   const busy = phoneStatus === 'verifying' || phoneStatus === 'sending' || submitting;
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const len = config.otp.length;
@@ -178,7 +180,7 @@ function OtpBlock({ showLabel = true }: { showLabel?: boolean }) {
     <div className={`lf-otp${otpError ? ' is-error' : ''}`} role="group" aria-label="One-time password">
       {showLabel && (
         <div className="lf-otp__label">
-          Enter {len}-digit OTP sent to <b>{formatPhone(values.phone)}</b>
+          Enter {len}-digit OTP sent to <b>{formatPhone(values.phone, country.dial)}</b>
         </div>
       )}
       <div className="lf-otp__boxes" onPaste={onPaste} style={{ gridTemplateColumns: `repeat(${len}, 1fr)` }}>
@@ -361,8 +363,110 @@ function SelectField({ field, placeholder, label, hint, options }: { field: Fiel
   );
 }
 
+/** Country code button + searchable list (India first). Closes on pick, Esc or a click outside. */
+function CountryPicker({ disabled }: { disabled: boolean }) {
+  const { country, setCountry } = useLeadFlow();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  const q = query.trim().toLowerCase().replace(/^\+/, '');
+  const list = q ? COUNTRIES.filter((c) => c.name.toLowerCase().includes(q) || c.dial.startsWith(q)) : COUNTRIES;
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  const choose = (iso: CountryIso) => {
+    setCountry(iso);
+    setOpen(false);
+    setQuery('');
+    // Back to the number, which may now need more or fewer digits.
+    setTimeout(() => root.current?.closest('.lf-field')?.querySelector<HTMLInputElement>('input[type="tel"]')?.focus(), 0);
+  };
+
+  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation(); // don't close the whole form overlay
+      setOpen(false);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActive((a) => Math.min(a + 1, list.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive((a) => Math.max(a - 1, 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (list[active]) choose(list[active].iso);
+    }
+  };
+
+  return (
+    <div className="lf-ccpick" ref={root}>
+      <button
+        type="button"
+        className="lf-ccbtn"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`Country code: ${country.name} +${country.dial}`}
+        onClick={() => {
+          setOpen((o) => !o);
+          setActive(0);
+        }}
+      >
+        <Flag iso={country.iso} />
+        <span>+{country.dial}</span>
+        <svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
+          <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div className="lf-ccpop">
+          <input
+            autoFocus
+            className="lf-ccpop__search"
+            placeholder="Search country or code"
+            aria-label="Search country or code"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(0);
+            }}
+            onKeyDown={onKey}
+          />
+          <ul role="listbox" aria-label="Country">
+            {list.map((c, i) => (
+              <li
+                key={c.iso}
+                role="option"
+                aria-selected={c.iso === country.iso}
+                className={`${c.iso === country.iso ? 'is-current' : ''}${i === active ? ' is-active' : ''}`}
+                onMouseEnter={() => setActive(i)}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  choose(c.iso);
+                }}
+              >
+                <Flag iso={c.iso} />
+                <span className="lf-ccpop__name">{c.name}</span>
+                <span className="lf-ccpop__dial">+{c.dial}</span>
+              </li>
+            ))}
+            {list.length === 0 && <li className="lf-ccpop__none">No match</li>}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PhoneField() {
-  const { values, errors, phoneStatus, setValue, blur, editPhone, config, otpAfterForm } = useLeadFlow();
+  const { values, errors, phoneStatus, setValue, blur, editPhone, config, otpAfterForm, country } = useLeadFlow();
+  const picker = config.fields.countryPicker !== false;
   const labelled = useLabelled();
   const err = errors.phone;
   const locked = config.otp.enabled && !otpAfterForm && phoneStatus !== 'editing';
@@ -371,19 +475,33 @@ function PhoneField() {
   if (err && !locked) cls.push('is-error');
   if (verified) cls.push('is-verified');
   else if (values.phone && !err) cls.push('is-filled');
+  const input = useRef<HTMLInputElement>(null);
+  // With the picker, a <label> would hand every click on the field to the country button, so use a plain box that
+  // sends clicks on its empty space to the number instead.
+  const Box = picker ? 'div' : 'label';
   return (
     <div className="lf-fieldwrap">
       {labelled && <FieldLabel text="Mobile Number" />}
-      <label className={cls.join(' ')}>
-        <img className="lf-flag" src={assets.flag} alt="" />
-        <span className="lf-cc">+91</span>
+      <Box className={cls.join(' ')} onClick={picker ? (e) => e.target === e.currentTarget && input.current?.focus() : undefined}>
+        {picker ? (
+          <>
+            <CountryPicker disabled={locked} />
+            <span className="lf-ccdiv" aria-hidden="true" />
+          </>
+        ) : (
+          <>
+            <img className="lf-flag" src={assets.flag} alt="" />
+            <span className="lf-cc">+91</span>
+          </>
+        )}
         <input
+          ref={input}
           type="tel"
           inputMode="numeric"
           autoComplete="tel-national"
           value={values.phone}
           placeholder={labelled ? 'Phone number' : 'Phone number *'}
-          aria-label="Phone number"
+          aria-label={`Phone number, ${country.length} digits`}
           readOnly={locked}
           onChange={(e) => setValue('phone', e.target.value)}
           onBlur={() => blur('phone')}
@@ -399,7 +517,7 @@ function PhoneField() {
             <VerifiedTick /> VERIFIED
           </span>
         )}
-      </label>
+      </Box>
       {err && !locked && <span className="lf-err">{err}</span>}
     </div>
   );
@@ -433,7 +551,7 @@ const BackArrow = () => (
 
 /** Step 2 (otp.step = 'after-form'): verify the number, then the lead is submitted. */
 function OtpStep() {
-  const { config, values, otp, otpError, phoneStatus, submitting, setOtp, editPhone } = useLeadFlow();
+  const { config, values, otp, otpError, phoneStatus, submitting, setOtp, editPhone, country } = useLeadFlow();
   const cta = intentCopy(config, useSurfaceIntent()).cta;
   const sending = phoneStatus === 'sending';
   const busy = sending || phoneStatus === 'verifying' || submitting;
@@ -450,7 +568,7 @@ function OtpStep() {
         <h3 className="lf-step__title">Verify your number</h3>
         <p className="lf-step__sub">
           {sending ? 'Sending a code to ' : `Enter the ${config.otp.length}-digit code sent to `}
-          <b>{formatPhone(values.phone)}</b>
+          <b>{formatPhone(values.phone, country.dial)}</b>
           {!busy && (
             <>
               {' '}

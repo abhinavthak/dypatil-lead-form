@@ -3,9 +3,9 @@ import { assets } from './defaults';
 import { EXIT_DEFAULTS, intentCopy, useSurfaceIntent } from './intent';
 
 export function ExitPanel({ onContinue, onClose }: { onContinue(): void; onClose(): void }) {
-  const { config, progress, values, onOtpStep } = useLeadFlow();
+  const { config, progress, values, onOtpStep, country } = useLeadFlow();
   const copy = intentCopy(config, useSurfaceIntent());
-  if (onOtpStep) return <OtpPendingExit phone={values.phone} onContinue={onContinue} onClose={onClose} />;
+  if (onOtpStep) return <OtpPendingExit phone={formatPhone(values.phone, country.dial)} onContinue={onContinue} onClose={onClose} />;
   // A pre-selected course alone doesn't mean the visitor has started.
   const showProgress = config.exitIntent.showProgress && progress > 0 && values.phone !== '';
   return (
@@ -60,7 +60,7 @@ function OtpPendingExit({ phone, onContinue, onClose }: { phone: string; onConti
         just verify your number
       </h2>
       <p className="lf-exit__text">
-        Your details are filled in. Enter the OTP sent to <b>{formatPhone(phone)}</b> to finish. If you close now, they won't be
+        Your details are filled in. Enter the OTP sent to <b>{phone}</b> to finish. If you close now, they won't be
         submitted.
       </p>
       <div className="lf-exit__progress" aria-label="Details done, OTP pending">
