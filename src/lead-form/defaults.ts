@@ -58,6 +58,14 @@ export const defaultConfig: LeadFormConfig = {
   otp: { enabled: true, step: 'with-phone', length: 4, resendSeconds: 30 },
   pageIntent: 'default',
   intents: {
+    // Empty title / subtitle / button / message fall back to the Brand settings and the Success screen setting.
+    default: {
+      title: '',
+      subtitle: '',
+      cta: '',
+      successText: '',
+      successCta: { label: 'Continue to Application', url: '#apply' },
+    },
     brochure: {
       title: 'Download the Brochure',
       subtitle: 'Curriculum, fees, faculty and placements in one PDF',

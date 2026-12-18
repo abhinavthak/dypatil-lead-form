@@ -125,7 +125,7 @@ After a correct OTP we check whether this number is already a lead. That decides
    Untouched empty fields never show errors; the dulled Sign Up already signals "not done".
 5. **Sign Up** stays disabled until every field is valid and the phone is verified (in step-2 mode: until the phone number is valid). Disabled = the **CTA colour dulled** (about 45%), not grey; it turns full colour when ready. Hovering it (or tapping, on mobile) shows what's left: *"Verify your phone number to continue"*, *"Enter the OTP to continue"*, or *"Add your email and highest qualification to continue"*.
 6. **Success:** "Thank you, {first name}!" with phone, course and a 3-step "What happens next".
-   Two versions: *Proceed with My Application* (button) or *A counsellor will call you* (no button).
+   Two versions: *Continue to Application* (button) or *A counsellor will call you* (no button).
 7. Urgency elements are **display only**; they never block submission.
 8. **Course is pre-selected** from the landing page's configured course (e.g. the Product Management page opens with *Online MBA in Product Management*). Until the phone is verified it shows in **grey** (locked); after verification it turns dark and the visitor can change it from the dropdown; if no course is configured, the dropdown starts empty.
 
@@ -227,7 +227,7 @@ back to the standard copy.
 
 | Intent | CTA on the page | Form title / button | Success screen gives |
 | --- | --- | --- | --- |
-| `default` | Header "Open form", automatic opens | Brand title / Sign Up | Proceed or callback (Success setting) |
+| `default` | Header "Open form", automatic opens | Brand title / Sign Up | **Continue to Application** (no button with "Wait for a callback") |
 | `brochure` | Download Brochure | Download the Brochure / Get Brochure | **Download Brochure (PDF)** |
 | `apply` | Apply Now | Start Your Application / Start Application | **Continue Application** |
 | `fees` | View Full Fee Structure | See the Full Fee Structure / View Fees | **View Fee Structure** |
@@ -387,7 +387,7 @@ Every event is pushed to the analytics layer (GTM `dataLayer` → GA4 / Mixpanel
 | `form_submit_clicked` | Sign Up clicked | `fields_complete` |
 | `form_submitted` | Lead saved ✅ (**main conversion**) | `lead_id`, `lead_type`, `course`, `course_changed`, `qualification`, `seconds_to_submit` |
 | `form_submit_failed` | Submit API returned an error | `error_code` |
-| `form_success_cta_clicked` | "Proceed with My Application" clicked | `lead_id` |
+| `form_success_cta_clicked` | Success screen button clicked ("Continue to Application", "Download Brochure (PDF)" …) | `lead_id` |
 | `form_exit_shown` | Exit screen shown | `exit_trigger`, `progress`, `exit_variant` |
 | `form_exit_continue` | "Continue to Get a Call back" / "Verify OTP & Finish" clicked | `exit_trigger`, `progress`, `exit_variant` |
 | `form_exit_dismissed` | "No Thanks, Close" clicked | `exit_trigger`, `progress`, `exit_variant` |

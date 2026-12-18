@@ -19,6 +19,8 @@ export function SuccessPanel({ previewIntent }: { previewIntent?: LeadIntent } =
   const firstName = values.name.trim().split(/\s+/)[0] || (sample ? 'Priya' : 'there');
   const phone = <b>{formatPhone(values.phone || (sample ? '9876543210' : ''))}</b>;
   const proceed = config.success.variant === 'proceed';
+  // "Wait for a callback" promises only a call, so the Default intent shows no button then.
+  const button = (previewIntent ?? source.intent) === 'default' && !proceed ? undefined : copy.successCta;
   return (
     <div className="lf-panel lf-success" role="status">
       <img className="lf-success__badge" src={assets.badge} alt="" />
@@ -64,9 +66,9 @@ export function SuccessPanel({ previewIntent }: { previewIntent?: LeadIntent } =
           ))}
         </ol>
       </div>
-      {copy.successCta ? (
-        <a className="lf-black-btn lf-success__cta" href={copy.successCta.url}>
-          {copy.successCta.label} <ArrowRight />
+      {button ? (
+        <a className="lf-black-btn lf-success__cta" href={button.url}>
+          {button.label} <ArrowRight />
         </a>
       ) : (
         proceed && (

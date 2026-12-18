@@ -450,7 +450,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
         <li><div><b>New vs existing lead.</b> After verification we look the number up. New → empty fields; existing → pre-fill what we know (still editable) and update the existing lead on submit.</div></li>
         <li><div><b>Validation</b> shows when the user leaves a field they've typed in (<i>Enter Valid Name</i>, <i>Enter Valid Email Id</i>). Untouched empty fields never show errors.</div></li>
         <li><div><b>Sign Up</b> stays disabled until every field is valid and the phone is verified (in step-2 mode: until the number is valid). Disabled = the <b>CTA colour dulled</b> (about 45%), not grey; it turns full colour when ready. Hovering it (or tapping, on mobile) shows what's left: <i>"Verify your phone number to continue"</i>, <i>"Enter the OTP to continue"</i>, or <i>"Add your email and highest qualification to continue"</i>.</div></li>
-        <li><div><b>Success:</b> "Thank you, {first name}!" with phone, course and a 3-step "What happens next". Two versions: <i>Proceed with My Application</i> (button) or <i>A counsellor will call you</i> (no button).</div></li>
+        <li><div><b>Success:</b> "Thank you, {first name}!" with phone, course and a 3-step "What happens next". Two versions: <i>Continue to Application</i> (button) or <i>A counsellor will call you</i> (no button).</div></li>
         <li><div>Urgency elements are <b>display only</b>; they never block submission.</div></li>
         <li><div><b>Course is pre-selected</b> from the landing page's configured course (e.g. the Product Management page opens with <i>Online MBA in Product Management</i>). Until the phone is verified it shows in <b>grey</b> (locked); after verification it turns dark and the visitor can change it from the dropdown; if no course is configured, the dropdown starts empty.</div></li>
       </ol>
@@ -547,7 +547,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
       <div class="table-wrap"><table>
         <thead><tr><th>Intent</th><th>CTA on the page</th><th>Form title / button</th><th>Success screen gives</th></tr></thead>
         <tbody>
-          <tr><td><code>default</code></td><td>Header "Open form", automatic opens</td><td>Brand title / Sign Up</td><td>Proceed or callback (Success setting)</td></tr>
+          <tr><td><code>default</code></td><td>Header "Open form", automatic opens</td><td>Brand title / Sign Up</td><td><b>Continue to Application</b> (no button with "Wait for a callback")</td></tr>
           <tr><td><code>brochure</code></td><td>Download Brochure</td><td>Download the Brochure / Get Brochure</td><td><b>Download Brochure (PDF)</b></td></tr>
           <tr><td><code>apply</code></td><td>Apply Now</td><td>Start Your Application / Start Application</td><td><b>Continue Application</b></td></tr>
           <tr><td><code>fees</code></td><td>View Full Fee Structure</td><td>See the Full Fee Structure / View Fees</td><td><b>View Fee Structure</b></td></tr>
@@ -708,7 +708,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
           <tr><td><code>form_submit_clicked</code></td><td>Sign Up clicked</td><td><code>fields_complete</code></td></tr>
           <tr class="is-main"><td><code>form_submitted</code></td><td>Lead saved ✅ <b>main conversion</b></td><td><code>lead_id</code> <code>lead_type</code> <code>course</code> <code>course_changed</code> <code>qualification</code> <code>seconds_to_submit</code></td></tr>
           <tr><td><code>form_submit_failed</code></td><td>Submit API returned an error</td><td><code>error_code</code></td></tr>
-          <tr><td><code>form_success_cta_clicked</code></td><td>"Proceed with My Application" clicked</td><td><code>lead_id</code></td></tr>
+          <tr><td><code>form_success_cta_clicked</code></td><td>Success screen button clicked ("Continue to Application", "Download Brochure (PDF)" …)</td><td><code>lead_id</code></td></tr>
           <tr><td><code>form_exit_shown</code></td><td>Exit screen shown</td><td><code>exit_trigger</code> <code>progress</code> <code>exit_variant</code></td></tr>
           <tr><td><code>form_exit_continue</code></td><td>"Continue to Get a Call back" / "Verify OTP &amp; Finish" clicked</td><td><code>exit_trigger</code> <code>progress</code> <code>exit_variant</code></td></tr>
           <tr><td><code>form_exit_dismissed</code></td><td>"No Thanks, Close" clicked</td><td><code>exit_trigger</code> <code>progress</code> <code>exit_variant</code></td></tr>
