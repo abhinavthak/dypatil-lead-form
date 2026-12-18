@@ -357,6 +357,44 @@
 .lf-submit .lf-spinner { color: var(--lf-cta-text, #fff); margin: 0; }
 @keyframes lf-spin { to { transform: rotate(360deg); } }
 
+/* ---------- Labelled card style (brand.formStyle = 'card') ---------- */
+.lf--card {
+  --lf-card-bg: color-mix(in srgb, var(--lf-primary) 9%, #fff);
+  --lf-input-bg: #f1f1f6;
+}
+.lf--card .lf-head { text-align: left; padding-top: 24px; }
+.lf--card .lf-title { color: var(--lf-primary); font-size: 21px; font-weight: 500; letter-spacing: 0; }
+.lf--card .lf-sub { color: #555; }
+.lf--card .lf-fields { gap: 10px; }
+.lf-flabel { margin: 0 0 4px 1px; font-size: 11.5px; line-height: 16px; font-weight: 500; color: #111; }
+.lf-flabel i { font-style: normal; color: var(--lf-error); margin-left: 2px; }
+.lf--card .lf-field { border-color: transparent; border-radius: 6px; background: var(--lf-input-bg); }
+.lf--card .lf-field.is-filled { border-color: transparent; background: var(--lf-input-bg); }
+.lf--card .lf-field.is-locked { border-color: transparent; background: color-mix(in srgb, var(--lf-input-bg) 60%, #fff); }
+/* Pre-filled for an existing lead: keep the light-blue hint from the classic style. */
+.lf--card .lf-field.is-filled.is-auto { background: var(--lf-filled); }
+.lf--card .lf-field.is-verified { border-color: #b9e2cb; background: #f5fbf8; }
+.lf--card .lf-field:focus-within { border-color: var(--lf-primary); background: #fff; }
+.lf--card .lf-field.is-error { border-color: var(--lf-error); background: #fff; }
+.lf--card .lf-submit { height: 46px; border-radius: 4px; }
+.lf--card .lf-consent, .lf--card .lf-api-err { text-align: left; }
+
+/* Inline (banner) form: tinted card, two opposite corners rounded, no shadow. */
+.lf--card.lf-card--banner { background: var(--lf-card-bg); border-radius: 0 42px; box-shadow: none; }
+.lf--card.lf-card--banner { --lf-input-bg: color-mix(in srgb, var(--lf-card-bg) 35%, #fff); }
+.lf--card.lf-card--banner .lf-head { padding: 34px 30px 0; }
+.lf--card.lf-card--banner .lf-body { padding: 14px 30px 0; }
+.lf--card.lf-card--banner .lf-consent { margin-bottom: 22px; }
+.lf--card.lf-card--banner .lf-urgency { background: color-mix(in srgb, var(--lf-card-bg) 55%, #fff); }
+
+/* Popup + side image: the image sits inside the popup as a rounded card. */
+.lf--card .lf-shell--popup { border-radius: 12px; }
+.lf--card .lf-shell--popup.has-side { width: 780px; padding: 20px; gap: 22px; }
+.lf--card .lf-shell--popup.has-side .lf-side-img { width: 300px; border-radius: 28px; }
+.lf--card .lf-shell--popup.has-side .lf-head { padding-left: 4px; padding-right: 8px; }
+.lf--card .lf-shell--popup.has-side .lf-body { padding-left: 4px; padding-right: 8px; }
+.lf--card .lf-shell--popup.has-side .lf-trust { border-radius: 10px; }
+
 /* ---------- Compact (mobile widths) ---------- */
 .lf-card, .lf-shell__main { container-type: inline-size; }
 @container (max-width: 400px) {
@@ -439,3 +477,13 @@
 .lf-step--otp .lf-otp { padding: 0; }
 .lf-step--otp .lf-otp__boxes input { height: 50px; font-size: 22px; }
 .lf-step--otp .lf-otp__meta { font-size: 11px; }
+
+/* Labelled card on phones: keep the leaf shape, tighten the padding. */
+@container (max-width: 400px) {
+  .lf--card.lf-card--banner .lf-head { padding: 26px 18px 0; }
+  .lf--card.lf-card--banner .lf-body { padding: 12px 18px 0; }
+  .lf--card .lf-title { font-size: 19px; line-height: 26px; }
+}
+@media (max-width: 760px) {
+  .lf--card .lf-shell--popup.has-side { width: 100%; }
+}

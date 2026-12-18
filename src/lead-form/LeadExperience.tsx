@@ -21,8 +21,12 @@ const themeVars = (c: LeadFormConfig) => {
     '--lf-primary': c.brand.primaryColor,
     '--lf-cta': cta,
     '--lf-cta-text': '#fff', // CTA text is always white
+    ...(c.brand.cardColor ? { '--lf-card-bg': c.brand.cardColor } : {}),
   } as CSSProperties;
 };
+
+/** Root class for the chosen form style. */
+const styleClass = (c: LeadFormConfig) => (c.brand.formStyle === 'card' ? ' lf--card' : '');
 
 /** May the "Before you go" screen show on this close, given the configured frequency? */
 const exitAllowed = ({ enabled, frequency, maxShows }: LeadFormConfig['exitIntent']) => {
@@ -360,7 +364,7 @@ export function BannerForm() {
   const image = config.banner.showImage && config.banner.image && !submitted ? config.banner.image : null;
   return (
     <div
-      className={`lf lf-card lf-card--banner${image ? ' has-image' : ''}`}
+      className={`lf lf-card lf-card--banner${image ? ' has-image' : ''}${styleClass(config)}`}
       style={themeVars(config)}
       // Typing here after using the overlay: the lead now comes from the banner.
       onFocusCapture={() => !overlayOpen && source.surface !== 'banner' && !submitted && setSource({ intent: pageIntent, trigger: 'banner', surface: 'banner' })}
@@ -412,7 +416,7 @@ function Overlay({
 
   const isExit = screen === 'exit';
   return (
-    <div className={`lf lf-overlay lf-overlay--${shell}`} style={themeVars(config)}>
+    <div className={`lf lf-overlay lf-overlay--${shell}${styleClass(config)}`} style={themeVars(config)}>
       <div className="lf-backdrop" onClick={onClose} />
       <div
         className={`lf-shell lf-shell--${shell}${image === 'side' ? ' has-side' : ''}${isExit ? ' is-exit' : ''}${screen === 'success' ? ' is-success' : ''}`}

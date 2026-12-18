@@ -6,6 +6,7 @@ import type {
   AutoTrigger,
   Device,
   ExitFrequency,
+  FormStyle,
   IntentCopy,
   LeadFormConfig,
   LeadIntent,
@@ -406,6 +407,33 @@ export default function App() {
                 onReset={() => setHeroMobile(undefined)}
               />
               <p className="pg-small">Uploads stay in this browser tab only. Use an image URL in the config for real pages.</p>
+            </Section>
+
+            <Section title="Form style">
+              <Select<FormStyle>
+                label="Style"
+                value={config.brand.formStyle ?? 'classic'}
+                options={[
+                  ['classic', 'Classic (placeholders in bordered fields)'],
+                  ['card', 'Labelled card (labels above filled fields)'],
+                ]}
+                onChange={(v) => set('brand.formStyle', v)}
+              />
+              {config.brand.formStyle === 'card' && (
+                <>
+                  <ColorField
+                    label="Inline card colour"
+                    value={config.brand.cardColor ?? ''}
+                    placeholder="Light tint of primary"
+                    presets={['#e5e5f9', '#fbeff1', '#fff4dd', '#eaf6ef', '#e8f0fe', '#f1f1f4']}
+                    onChange={(v) => set('brand.cardColor', v)}
+                  />
+                  <p className="pg-small">
+                    The inline form becomes a tinted card with two rounded corners. With <b>Popup + side image</b>, the image sits inside the popup as a
+                    rounded card.
+                  </p>
+                </>
+              )}
             </Section>
 
             <Section title="Brand">

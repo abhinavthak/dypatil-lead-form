@@ -348,7 +348,9 @@ Everything below is set per page through one config object (exportable from the 
 | **Trust** | Trust strip | On / Off |
 | | Badges (**1–3**, editable) | Title · subtitle · icon: built-in (Shield · Award · Card · Graduation cap · Star · People · Briefcase · Clock · Rupee) or **upload** your own |
 | | Strip background | Brand tint · Grey · White · Solid brand · **Custom colour** |
-| **Look** | Title / subtitle | Text |
+| **Look** | **Form style** | **Classic** (placeholders in bordered fields, centred header) · **Labelled card** (labels above filled fields with a red asterisk, left-aligned title in the primary colour; inline form = tinted card with two rounded corners and no shadow; Popup + side image = image inset as a rounded card) |
+| | Inline card colour (labelled card) | Any colour · default: light tint of primary |
+| | Title / subtitle | Text |
 | | Primary colour | Any colour (accents, focus, icons) |
 | | **CTA text** | Any label (default "Sign Up", e.g. "Get Free Counselling") |
 | | **CTA colour** | Any colour (Sign Up button; button text is always white) |

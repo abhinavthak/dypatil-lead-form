@@ -226,6 +226,17 @@ function OtpBlock({ showLabel = true }: { showLabel?: boolean }) {
   );
 }
 
+/** `card` style: a label above each field (with a red asterisk); placeholders lose their asterisk. */
+function useLabelled() {
+  return useLeadFlow().config.brand.formStyle === 'card';
+}
+const FieldLabel = ({ text }: { text: string }) => (
+  <span className="lf-flabel" aria-hidden="true">
+    {text}
+    <i>*</i>
+  </span>
+);
+
 /** Other fields stay locked until the phone is verified (when OTP is on). */
 function useLocked() {
   const { config, phoneStatus, otpAfterForm } = useLeadFlow();
@@ -260,8 +271,9 @@ const focusPhoneStep = (el: HTMLElement) => {
   target?.focus();
 };
 
-function TextField({ field, placeholder, type = 'text' }: { field: Field; placeholder: string; type?: string }) {
+function TextField({ field, placeholder, label, hint, type = 'text' }: { field: Field; placeholder: string; label: string; hint: string; type?: string }) {
   const { values, errors, autofilled, setValue, blur } = useLeadFlow();
+  const labelled = useLabelled();
   const locked = useLocked();
   const reason = useLockReason();
   const tip = useTapTip();
@@ -280,13 +292,14 @@ function TextField({ field, placeholder, type = 'text' }: { field: Field; placeh
           : undefined
       }
     >
+      {labelled && <FieldLabel text={label} />}
       <label className={`lf-field${err ? ' is-error' : ''}${filled ? ' is-filled' : ''}${autofilled[field] ? ' is-auto' : ''}${locked ? ' is-locked' : ''}`}>
         <input
           disabled={locked}
           type={type}
           value={values[field]}
-          placeholder={placeholder}
-          aria-label={placeholder}
+          placeholder={labelled ? hint : placeholder}
+          aria-label={labelled ? label : placeholder}
           aria-invalid={!!err}
           autoComplete={field === 'name' ? 'name' : field === 'email' ? 'email' : 'off'}
           onChange={(e) => setValue(field, e.target.value)}
@@ -298,8 +311,9 @@ function TextField({ field, placeholder, type = 'text' }: { field: Field; placeh
   );
 }
 
-function SelectField({ field, placeholder, options }: { field: Field; placeholder: string; options: string[] }) {
+function SelectField({ field, placeholder, label, hint, options }: { field: Field; placeholder: string; label: string; hint: string; options: string[] }) {
   const { values, errors, setValue, blur } = useLeadFlow();
+  const labelled = useLabelled();
   const locked = useLocked();
   const reason = useLockReason();
   const tip = useTapTip();
@@ -318,11 +332,12 @@ function SelectField({ field, placeholder, options }: { field: Field; placeholde
           : undefined
       }
     >
+      {labelled && <FieldLabel text={label} />}
       <label className={`lf-field lf-field--select${err ? ' is-error' : ''}${filled ? ' is-filled' : ''}${locked ? ' is-locked' : ''}`}>
         <select
           disabled={locked}
           value={values[field]}
-          aria-label={placeholder}
+          aria-label={labelled ? label : placeholder}
           className={filled ? '' : 'is-placeholder'}
           onChange={(e) => {
             setValue(field, e.target.value);
@@ -331,7 +346,7 @@ function SelectField({ field, placeholder, options }: { field: Field; placeholde
           onBlur={() => blur(field)}
         >
           <option value="" disabled>
-            {placeholder}
+            {labelled ? hint : placeholder}
           </option>
           {options.map((o) => (
             <option key={o} value={o}>
@@ -348,6 +363,7 @@ function SelectField({ field, placeholder, options }: { field: Field; placeholde
 
 function PhoneField() {
   const { values, errors, phoneStatus, setValue, blur, editPhone, config, otpAfterForm } = useLeadFlow();
+  const labelled = useLabelled();
   const err = errors.phone;
   const locked = config.otp.enabled && !otpAfterForm && phoneStatus !== 'editing';
   const verified = phoneStatus === 'verified';
@@ -357,6 +373,7 @@ function PhoneField() {
   else if (values.phone && !err) cls.push('is-filled');
   return (
     <div className="lf-fieldwrap">
+      {labelled && <FieldLabel text="Mobile Number" />}
       <label className={cls.join(' ')}>
         <img className="lf-flag" src={assets.flag} alt="" />
         <span className="lf-cc">+91</span>
@@ -365,7 +382,7 @@ function PhoneField() {
           inputMode="numeric"
           autoComplete="tel-national"
           value={values.phone}
-          placeholder="Phone number *"
+          placeholder={labelled ? 'Phone number' : 'Phone number *'}
           aria-label="Phone number"
           readOnly={locked}
           onChange={(e) => setValue('phone', e.target.value)}
@@ -492,10 +509,16 @@ export function FormBody() {
       <div className="lf-fields">
         <PhoneField />
         {showOtp && <OtpBlock />}
-        <TextField field="name" placeholder="Full name *" />
-        <TextField field="email" placeholder="Email Id *" type="email" />
-        <SelectField field="qualification" placeholder="Highest qualification *" options={config.fields.qualifications} />
-        <SelectField field="course" placeholder="Select Course *" options={config.fields.courses} />
+        <TextField field="name" placeholder="Full name *" label="Full Name" hint="Full name" />
+        <TextField field="email" placeholder="Email Id *" label="Email" hint="Email address" type="email" />
+        <SelectField
+          field="qualification"
+          placeholder="Highest qualification *"
+          label="Highest Qualification"
+          hint="Select qualification"
+          options={config.fields.qualifications}
+        />
+        <SelectField field="course" placeholder="Select Course *" label="Course" hint="Select course" options={config.fields.courses} />
       </div>
       <div className="lf-grow" />
       {/* Disabled CTA: dulled brand colour + a tooltip saying what's left (hover, or tap on mobile). */}

@@ -14,6 +14,8 @@ export type OverlayStyle =
 
 export type OtpStep = 'with-phone' | 'after-form';
 
+export type FormStyle = 'classic' | 'card';
+
 /**
  * What makes the overlay open by itself. Any number can be on; the first to fire opens the form.
  * - load / delay / scroll: page-level timing.
@@ -102,6 +104,14 @@ export interface LeadFormConfig {
     ctaColor?: string;
     /** Submit button label. */
     ctaText: string;
+    /**
+     * `classic`: placeholders inside bordered fields, centred header.
+     * `card`: labels above filled fields, left-aligned title in the primary colour; the inline form is a tinted card
+     * with two rounded corners, and the popup's side image sits inside as a rounded card.
+     */
+    formStyle?: FormStyle;
+    /** Inline card background in the `card` style. Default: a light tint of the primary colour. */
+    cardColor?: string;
   };
   banner: {
     /** Show the inline form inside the hero banner. */
