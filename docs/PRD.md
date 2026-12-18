@@ -125,7 +125,9 @@ After a correct OTP we check whether this number is already a lead. That decides
    Untouched empty fields never show errors; the dulled Sign Up already signals "not done".
 5. **Sign Up** stays disabled until every field is valid and the phone is verified (in step-2 mode: until the phone number is valid). Disabled = the **CTA colour dulled** (about 45%), not grey; it turns full colour when ready. Hovering it (or tapping, on mobile) shows what's left: *"Verify your phone number to continue"*, *"Enter the OTP to continue"*, or *"Add your email and highest qualification to continue"*.
 6. **Success:** "Thank you, {first name}!" with phone, course and a 3-step "What happens next".
-   Two versions: *Continue to Application* (button) or *A counsellor will call you* (no button).
+   Two versions: *Continue to Application* (button) or *A counsellor will call you* with a **Back to Website** button that
+   closes the form and returns to the page (popup, drawer and sidebar only; the inline banner form has no button). The
+   label is editable.
 7. Urgency elements are **display only**; they never block submission.
 8. **Course is pre-selected** from the landing page's configured course (e.g. the Product Management page opens with *Online MBA in Product Management*). Until the phone is verified it shows in **grey** (locked); after verification it turns dark and the visitor can change it from the dropdown; if no course is configured, the dropdown starts empty.
 
@@ -350,7 +352,7 @@ Everything below is set per page through one config object (exportable from the 
 | | **CTA colour** | Any colour (Sign Up button; button text is always white) |
 | **Flow** | Verify phone with OTP | On (default) / Off: with Off, fields are never locked |
 | | Collect OTP (when OTP is on) | **Step 1: with the phone** (default) · **Step 2: after Sign Up** |
-| | Success screen | Proceed with application · Wait for callback |
+| | Success screen | Proceed with application · Wait for callback (with a **Back to Website** button, label editable) |
 | **Exit intent** | Show when the form is closed | On / Off |
 | | How often | **Every time** (default) · Once per session · Set number of times per session (2) |
 | | Show progress | On / Off |
@@ -387,6 +389,7 @@ Every event is pushed to the analytics layer (GTM `dataLayer` → GA4 / Mixpanel
 | `form_submit_clicked` | Sign Up clicked | `fields_complete` |
 | `form_submitted` | Lead saved ✅ (**main conversion**) | `lead_id`, `lead_type`, `course`, `course_changed`, `qualification`, `seconds_to_submit` |
 | `form_submit_failed` | Submit API returned an error | `error_code` |
+| `form_success_back_clicked` | "Back to Website" clicked (callback success) | `lead_id` |
 | `form_success_cta_clicked` | Success screen button clicked ("Continue to Application", "Download Brochure (PDF)" …) | `lead_id` |
 | `form_exit_shown` | Exit screen shown | `exit_trigger`, `progress`, `exit_variant` |
 | `form_exit_continue` | "Continue to Get a Call back" / "Verify OTP & Finish" clicked | `exit_trigger`, `progress`, `exit_variant` |

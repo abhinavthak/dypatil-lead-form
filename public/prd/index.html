@@ -450,7 +450,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
         <li><div><b>New vs existing lead.</b> After verification we look the number up. New → empty fields; existing → pre-fill what we know (still editable) and update the existing lead on submit.</div></li>
         <li><div><b>Validation</b> shows when the user leaves a field they've typed in (<i>Enter Valid Name</i>, <i>Enter Valid Email Id</i>). Untouched empty fields never show errors.</div></li>
         <li><div><b>Sign Up</b> stays disabled until every field is valid and the phone is verified (in step-2 mode: until the number is valid). Disabled = the <b>CTA colour dulled</b> (about 45%), not grey; it turns full colour when ready. Hovering it (or tapping, on mobile) shows what's left: <i>"Verify your phone number to continue"</i>, <i>"Enter the OTP to continue"</i>, or <i>"Add your email and highest qualification to continue"</i>.</div></li>
-        <li><div><b>Success:</b> "Thank you, {first name}!" with phone, course and a 3-step "What happens next". Two versions: <i>Continue to Application</i> (button) or <i>A counsellor will call you</i> (no button).</div></li>
+        <li><div><b>Success:</b> "Thank you, {first name}!" with phone, course and a 3-step "What happens next". Two versions: <i>Continue to Application</i> (button) or <i>A counsellor will call you</i> with a <b>Back to Website</b> button that closes the form and returns to the page (popup, drawer and sidebar only; the inline banner form has no button). The label is editable.</div></li>
         <li><div>Urgency elements are <b>display only</b>; they never block submission.</div></li>
         <li><div><b>Course is pre-selected</b> from the landing page's configured course (e.g. the Product Management page opens with <i>Online MBA in Product Management</i>). Until the phone is verified it shows in <b>grey</b> (locked); after verification it turns dark and the visitor can change it from the dropdown; if no course is configured, the dropdown starts empty.</div></li>
       </ol>
@@ -659,7 +659,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
           <tr><td>CTA colour</td><td><div class="opts"><span class="opt is-new">Any colour</span><span class="opt">Sign Up button; text always white</span></div></td></tr>
           <tr><td class="area" rowspan="3">Flow</td><td>Verify phone with OTP</td><td><div class="opts"><span class="opt">On (default)</span><span class="opt">Off: fields never locked</span></div></td></tr>
           <tr><td>Collect OTP <span style="color:var(--faint)">(when OTP is on)</span></td><td><div class="opts"><span class="opt">Step 1: with the phone (default)</span><span class="opt is-new">Step 2: after Sign Up</span></div></td></tr>
-          <tr><td>Success screen</td><td><div class="opts"><span class="opt">Proceed with application</span><span class="opt">Wait for callback</span></div></td></tr>
+          <tr><td>Success screen</td><td><div class="opts"><span class="opt">Proceed with application</span><span class="opt">Wait for callback</span><span class="opt is-new">+ Back to Website button</span></div></td></tr>
           <tr><td class="area" rowspan="3">Exit intent</td><td>Show when the form is closed</td><td><div class="opts"><span class="opt">On</span><span class="opt">Off</span></div></td></tr>
           <tr><td>How often</td><td><div class="opts"><span class="opt is-new">Every time (default)</span><span class="opt is-new">Once per session</span><span class="opt is-new">Set number of times per session (2)</span></div></td></tr>
           <tr><td>Show progress</td><td><div class="opts"><span class="opt">On</span><span class="opt">Off</span></div></td></tr>
@@ -708,6 +708,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
           <tr><td><code>form_submit_clicked</code></td><td>Sign Up clicked</td><td><code>fields_complete</code></td></tr>
           <tr class="is-main"><td><code>form_submitted</code></td><td>Lead saved ✅ <b>main conversion</b></td><td><code>lead_id</code> <code>lead_type</code> <code>course</code> <code>course_changed</code> <code>qualification</code> <code>seconds_to_submit</code></td></tr>
           <tr><td><code>form_submit_failed</code></td><td>Submit API returned an error</td><td><code>error_code</code></td></tr>
+          <tr><td><code>form_success_back_clicked</code></td><td>"Back to Website" clicked (callback success)</td><td><code>lead_id</code></td></tr>
           <tr><td><code>form_success_cta_clicked</code></td><td>Success screen button clicked ("Continue to Application", "Download Brochure (PDF)" …)</td><td><code>lead_id</code></td></tr>
           <tr><td><code>form_exit_shown</code></td><td>Exit screen shown</td><td><code>exit_trigger</code> <code>progress</code> <code>exit_variant</code></td></tr>
           <tr><td><code>form_exit_continue</code></td><td>"Continue to Get a Call back" / "Verify OTP &amp; Finish" clicked</td><td><code>exit_trigger</code> <code>progress</code> <code>exit_variant</code></td></tr>

@@ -429,7 +429,7 @@ function Overlay({
         <div className="lf-shell__main">
           {image === 'top' && <img className="lf-top-img" src={config.overlay.topImage} alt="" />}
           {screen === 'success' ? (
-            <SuccessPanel previewIntent={previewing ? intent : undefined} />
+            <SuccessPanel previewIntent={previewing ? intent : undefined} onBack={onDismiss} />
           ) : isExit ? (
             <ExitPanel onContinue={onContinue} onClose={onDismiss} />
           ) : (

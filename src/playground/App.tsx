@@ -331,6 +331,17 @@ export default function App() {
                 ]}
                 onChange={(v) => set('success.variant', v)}
               />
+              {config.success.variant === 'callback' && (
+                <>
+                  <Text
+                    label="Back button text"
+                    value={config.success.backLabel ?? ''}
+                    placeholder="Back to Website"
+                    onChange={(v) => set('success.backLabel', v)}
+                  />
+                  <p className="pg-small">Closes the form and returns to the page. Shown in the popup, drawer and sidebar, not in the inline banner form.</p>
+                </>
+              )}
             </Section>
 
             <Section title="Exit intent">

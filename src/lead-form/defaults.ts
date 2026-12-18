@@ -160,7 +160,7 @@ export const defaultConfig: LeadFormConfig = {
     },
   },
   consent: { termsUrl: '#terms', privacyUrl: '#privacy' },
-  success: { variant: 'proceed', proceedUrl: '#apply', counsellorName: 'DY Patil' },
+  success: { variant: 'proceed', proceedUrl: '#apply', counsellorName: 'DY Patil', backLabel: 'Back to Website' },
   exitIntent: { enabled: true, frequency: 'always', maxShows: 2, showProgress: true },
 };
 

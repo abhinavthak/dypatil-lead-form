@@ -173,6 +173,8 @@ export interface LeadFormConfig {
     variant: 'proceed' | 'callback';
     proceedUrl: string;
     counsellorName: string;
+    /** "Wait for a callback": label of the button that closes the overlay and returns to the page. Default "Back to Website". */
+    backLabel?: string;
   };
   exitIntent: {
     /** Show the "Before you go" screen when someone tries to close the form overlay (✕, outside click, Esc). */

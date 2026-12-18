@@ -11,7 +11,7 @@ const steps = [
 ];
 
 /** `previewIntent`: show this intent's success screen with sample details (copy editing), not a real lead's. */
-export function SuccessPanel({ previewIntent }: { previewIntent?: LeadIntent } = {}) {
+export function SuccessPanel({ previewIntent, onBack }: { previewIntent?: LeadIntent; onBack?(): void } = {}) {
   const { config, values, source } = useLeadFlow();
   // The success screen follows the intent the lead was submitted with (e.g. brochure → download button).
   const copy = intentCopy(config, previewIntent ?? source.intent);
@@ -70,11 +70,17 @@ export function SuccessPanel({ previewIntent }: { previewIntent?: LeadIntent } =
         <a className="lf-black-btn lf-success__cta" href={button.url}>
           {button.label} <ArrowRight />
         </a>
+      ) : proceed ? (
+        <a className="lf-black-btn lf-success__cta" href={config.success.proceedUrl}>
+          Proceed with My Application <ArrowRight />
+        </a>
       ) : (
-        proceed && (
-          <a className="lf-black-btn lf-success__cta" href={config.success.proceedUrl}>
-            Proceed with My Application <ArrowRight />
-          </a>
+        // "Wait for a callback": nothing left to do here, so let them close the form and keep reading the page.
+        // Only in an overlay; the inline banner form is already part of the page.
+        onBack && (
+          <button type="button" className="lf-black-btn lf-success__cta" onClick={onBack}>
+            {config.success.backLabel?.trim() || 'Back to Website'}
+          </button>
         )
       )}
     </div>
