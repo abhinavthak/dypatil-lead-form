@@ -2,6 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // After a deploy, a cached copy of this page can point at a script that no longer exists, leaving a blank page.
+      // If our own script or stylesheet fails to load, reload once with a cache-busting query to get the new page.
+      window.addEventListener(
+        'error',
+        function (e) {
+          var t = e.target;
+          var url = t && (t.src || t.href);
+          if (!url || url.indexOf('/assets/') < 0) return;
+          if (sessionStorage.getItem('lf-stale-reload')) return;
+          sessionStorage.setItem('lf-stale-reload', '1');
+          var u = new URL(location.href);
+          u.searchParams.set('v', Date.now());
+          location.replace(u.toString());
+        },
+        true,
+      );
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DY Patil Lead Form Prototype</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

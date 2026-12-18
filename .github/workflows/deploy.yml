@@ -25,6 +25,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Pages lets browsers cache index.html for 10 minutes. Keep the live version's bundles in this deploy so a page
+      # cached before it still finds its scripts instead of going blank.
+      - name: Keep the previous version's files
+        run: |
+          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          for f in $(curl -fsS "$base/" | grep -oE 'assets/[A-Za-z0-9._-]+\.(js|css)' | sort -u); do
+            [ -f "dist/$f" ] || curl -fsS -o "dist/$f" "$base/$f" || true
+          done
+          ls dist/assets
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
