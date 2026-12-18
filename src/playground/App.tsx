@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { LeadExperience, defaultConfig, endSession, forgetVisitor, resetExitCount, useLeadOverlay } from '../lead-form';
+import { LeadExperience, defaultConfig, endSession, forgetVisitor, intentFromUrl, resetExitCount, useLeadOverlay } from '../lead-form';
+import { EXIT_DEFAULTS } from '../lead-form/intent';
 import type {
   AutoTrigger,
   Device,
@@ -90,7 +91,10 @@ function loadConfig(): LeadFormConfig {
         saved.overlay.triggers = old === 'manual' ? [] : [old as AutoTrigger];
       }
       if (!Array.isArray(saved.overlay.triggers)) saved.overlay.triggers = defaultConfig.overlay.triggers;
-      saved.intents = { ...defaultConfig.intents, ...saved.intents };
+      // Merge per intent, so copy fields added later (e.g. exit screen) still get their defaults.
+      const intents = { ...defaultConfig.intents } as LeadFormConfig['intents'];
+      for (const [k, v] of Object.entries(saved.intents ?? {}) as [LeadIntent, IntentCopy][]) intents[k] = { ...defaultConfig.intents[k], ...v };
+      saved.intents = intents;
       return { ...defaultConfig, ...saved };
     }
   } catch {
@@ -116,7 +120,12 @@ function setIn<T>(obj: T, path: string, value: unknown): T {
 }
 
 export default function App() {
-  const [config, setConfig] = useState<LeadFormConfig>(loadConfig);
+  // `?intent=fees` in the address bar sets the landing page's intent, as an ad link would.
+  const [config, setConfig] = useState<LeadFormConfig>(() => {
+    const c = loadConfig();
+    const fromUrl = intentFromUrl();
+    return fromUrl !== 'default' ? { ...c, pageIntent: fromUrl } : c;
+  });
   const [device, setDevice] = useState<Device>(() => (window.innerWidth < 760 ? 'mobile' : 'desktop'));
   const [runId, setRunId] = useState(0);
   const [panelOpen, setPanelOpen] = useState(window.innerWidth >= 760);
@@ -252,7 +261,7 @@ export default function App() {
             </Section>
 
             <Section title="Intents">
-              <IntentEditor config={config} set={set} />
+              <IntentEditor config={config} set={set} onPreview={(i) => ctlRef.current?.openForm(i)} />
             </Section>
 
             <Section title="Urgency & trust">
@@ -525,8 +534,17 @@ function TriggerEditor({ config, set }: { config: LeadFormConfig; set(path: stri
   );
 }
 
-function IntentEditor({ config, set }: { config: LeadFormConfig; set(path: string, value: unknown): void }) {
+function IntentEditor({
+  config,
+  set,
+  onPreview,
+}: {
+  config: LeadFormConfig;
+  set(path: string, value: unknown): void;
+  onPreview(intent: LeadIntent): void;
+}) {
   const [which, setWhich] = useState<LeadIntent>('brochure');
+  const hasExit = !['leave'].includes(which);
   const copy: IntentCopy = config.intents[which] ?? {
     title: config.brand.title,
     subtitle: config.brand.subtitle,
@@ -536,6 +554,16 @@ function IntentEditor({ config, set }: { config: LeadFormConfig; set(path: strin
   const put = (patch: Partial<IntentCopy>) => set(`intents.${which}`, { ...copy, ...patch });
   return (
     <>
+      <Select<LeadIntent>
+        label="Landing page intent"
+        value={config.pageIntent ?? 'default'}
+        options={INTENTS.filter(([v]) => !['leave', 'idle', 'tab-return', 'return'].includes(v))}
+        onChange={(v) => set('pageIntent', v)}
+      />
+      <p className="pg-small">
+        What the ad or link promised. The banner form and the load / delay / scroll popup use it. On a real page it comes from the URL, e.g.{' '}
+        <code>?intent=fees</code>.
+      </p>
       <Select<LeadIntent> label="Edit copy for" value={which} options={INTENTS} onChange={setWhich} />
       {which === 'default' && !config.intents.default && <p className="pg-small">Uses the Brand title, subtitle and CTA until you edit it here.</p>}
       <Text label="Title" value={copy.title} onChange={(v) => put({ title: v })} />
@@ -548,6 +576,18 @@ function IntentEditor({ config, set }: { config: LeadFormConfig; set(path: strin
         onChange={(v) => put({ successCta: v ? { label: v, url: copy.successCta?.url ?? '#' } : undefined })}
       />
       {copy.successCta && <Text label="Success button link" value={copy.successCta.url} onChange={(v) => put({ successCta: { label: copy.successCta!.label, url: v } })} />}
+      {hasExit && (
+        <>
+          <Text label="Exit screen title (empty = standard)" value={copy.exitTitle ?? ''} placeholder={EXIT_DEFAULTS.title} onChange={(v) => put({ exitTitle: v })} />
+          <Text label="Exit screen text" value={copy.exitText ?? ''} placeholder={EXIT_DEFAULTS.text} onChange={(v) => put({ exitText: v })} />
+          <Text label="Exit screen button" value={copy.exitCta ?? ''} placeholder={EXIT_DEFAULTS.cta} onChange={(v) => put({ exitCta: v })} />
+        </>
+      )}
+      {which === 'leave' && <p className="pg-small">The leaving-the-page form closes without an exit screen, so it has no exit copy.</p>}
+      <button type="button" className="pg-add" onClick={() => onPreview(which)}>
+        Preview this intent
+      </button>
+      <p className="pg-small">Preview opens the form with this copy. Close it to see the exit screen; submit it to see the success screen.</p>
       <p className="pg-small">Every lead is sent with its intent and trigger, so the CRM and counsellors know what the visitor asked for.</p>
     </>
   );
@@ -814,11 +854,11 @@ function Num({ label, value, min, max, onChange }: { label: string; value: numbe
     </label>
   );
 }
-function Text({ label, value, onChange }: { label: string; value: string; onChange(v: string): void }) {
+function Text({ label, value, placeholder, onChange }: { label: string; value: string; placeholder?: string; onChange(v: string): void }) {
   return (
     <label className="pg-field">
       <span>{label}</span>
-      <input value={value} onChange={(e) => onChange(e.target.value)} />
+      <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }

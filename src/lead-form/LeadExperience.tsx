@@ -201,8 +201,10 @@ function Controller({ config, device, scrollRoot, onFocusBanner, children }: Lea
     };
     const mountedAt = Date.now();
 
-    if (on('load')) fireAuto('load', triggerIntent.load);
-    if (on('delay')) timeout(() => fireAuto('delay', triggerIntent.delay), o.delaySeconds * 1000);
+    // Page-level timing triggers open with the page's own intent (e.g. `fees` from a fees ad).
+    const page = config.pageIntent ?? triggerIntent.load;
+    if (on('load')) fireAuto('load', page);
+    if (on('delay')) timeout(() => fireAuto('delay', page), o.delaySeconds * 1000);
 
     if (on('scroll')) {
       listen(
@@ -210,7 +212,7 @@ function Controller({ config, device, scrollRoot, onFocusBanner, children }: Lea
         'scroll',
         () => {
           const max = scrollEl.scrollHeight - scrollEl.clientHeight;
-          if (max > 0 && (scrollEl.scrollTop / max) * 100 >= o.scrollPercent) fireAuto('scroll', triggerIntent.scroll);
+          if (max > 0 && (scrollEl.scrollTop / max) * 100 >= o.scrollPercent) fireAuto('scroll', page);
         },
         { passive: true },
       );
@@ -300,7 +302,7 @@ function Controller({ config, device, scrollRoot, onFocusBanner, children }: Lea
     if (on('return-visit') && countVisit() >= 2) timeout(() => fireAuto('return-visit', triggerIntent['return-visit']), 1500);
 
     return () => cleanups.forEach((c) => c());
-  }, [config.overlay, hasOverlayForm, scrollRoot, device, fireAuto]);
+  }, [config.overlay, config.pageIntent, hasOverlayForm, scrollRoot, device, fireAuto]);
 
   const ctl: OverlayCtl = { open, view, style, intent, trigger, openForm };
 
@@ -322,7 +324,8 @@ export function BannerForm() {
   const overlayOpen = useLeadOverlay().open;
   if (!config.banner.enabled) return null;
   // The banner shows a CTA's intent only when that CTA sent the visitor here (no overlay); otherwise default copy.
-  const intent = source.surface === 'banner' ? source.intent : 'default';
+  const pageIntent = config.pageIntent ?? 'default';
+  const intent = source.surface === 'banner' ? source.intent : pageIntent;
   // Like the overlays, the promo image only shows with the form (not on the success screen).
   const image = config.banner.showImage && config.banner.image && !submitted ? config.banner.image : null;
   return (
@@ -330,7 +333,7 @@ export function BannerForm() {
       className={`lf lf-card lf-card--banner${image ? ' has-image' : ''}`}
       style={themeVars(config)}
       // Typing here after using the overlay: the lead now comes from the banner.
-      onFocusCapture={() => !overlayOpen && source.surface !== 'banner' && !submitted && setSource({ intent: 'default', trigger: 'banner', surface: 'banner' })}
+      onFocusCapture={() => !overlayOpen && source.surface !== 'banner' && !submitted && setSource({ intent: pageIntent, trigger: 'banner', surface: 'banner' })}
     >
       <IntentCtx.Provider value={intent}>
         <div className="lf-card__col">

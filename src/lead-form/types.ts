@@ -55,6 +55,10 @@ export interface IntentCopy {
   successText: string;
   /** Success screen button, e.g. the brochure download. Without one, the success variant's default applies. */
   successCta?: { label: string; url: string };
+  /** "Before you go" screen (closing the form unsubmitted). Empty = the standard exit copy. */
+  exitTitle?: string;
+  exitText?: string;
+  exitCta?: string;
 }
 
 /** Where the lead came from, sent with it to the CRM. */
@@ -158,6 +162,11 @@ export interface LeadFormConfig {
   };
   /** Copy per intent. Missing intents use `default`, which falls back to `brand`. */
   intents: Partial<Record<LeadIntent, IntentCopy>>;
+  /**
+   * The page's own intent, e.g. from the ad or link that brought the visitor (`?intent=fees`, see `intentFromUrl`).
+   * The banner form and the page-level triggers (load, delay, scroll) use it. Default 'default'.
+   */
+  pageIntent?: LeadIntent;
   consent: { termsUrl: string; privacyUrl: string };
   success: {
     /** `proceed` shows the "Proceed with My Application" CTA, `callback` only promises a call. */

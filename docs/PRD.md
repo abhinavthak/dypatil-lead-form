@@ -214,6 +214,15 @@ Every form open has a **trigger** (why it opened) and an **intent** (what the vi
 form's **title, subtitle and button**, the **success screen** (message and button, e.g. the brochure download), and is
 **sent with the lead**, so counsellors know whether someone asked for fees or a brochure before they call.
 
+**Landing page intent (from the URL).** The page itself can have an intent: what the ad or link promised. An ad for
+fees links to `…/mba-product-management?intent=fees`, and the **banner form** and the **load / delay / scroll popup**
+open with the fees copy straight away. Unknown or missing values mean `default`. Click CTAs and the other triggers
+keep their own intent.
+
+**What each intent's copy covers** (all editable per intent): form title · subtitle · button · success message
+(`{phone}` = their number) · success button label + link · **exit screen title, text and button**. Empty fields fall
+back to the standard copy.
+
 **Click intents (page CTAs, always on)**
 
 | Intent | CTA on the page | Form title / button | Success screen gives |
@@ -325,7 +334,8 @@ Everything below is set per page through one config object (exportable from the 
 | | **Mobile** overlay (set independently) | None · Bottom drawer · Bottom drawer + top image · Popup |
 | | Open overlay automatically | Any of: On load · After N seconds (3) · After N% scroll (40) · Leaving the page · Inactive N s (20) · Reading a key section N s (3) · Back from another tab · Return visit. **None** = CTA clicks only. Default: delay + leaving |
 | | Max automatic opens per page | 1–5 (2) |
-| **Intents** | Copy per intent | Title · subtitle · button · success message (`{phone}`) · success button label + link, for each of the 12 intents |
+| **Intents** | Landing page intent | Any click intent (`default`), or `?intent=` in the URL |
+| | Copy per intent | Title · subtitle · button · success message (`{phone}`) · success button label + link · exit screen title / text / button, for each of the 12 intents |
 | | Side / top promo image | **Upload** an image (or set an image URL) |
 | **Urgency** | Urgency elements (**up to two**) | Any two of: Social proof · Countdown · Seats filled · **none selected by default** |
 | | Data source, **per element** | **Manual** · **Real-time** (API) |

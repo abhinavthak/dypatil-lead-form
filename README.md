@@ -37,7 +37,7 @@ Mock backend (`src/lead-form/mockApi.ts`):
 | --- | --- |
 | Placement | Banner (inline hero form) on/off · Desktop overlay: none, popup, popup + side image, popup + top image, sidebar, sidebar + top image · Mobile overlay: none, bottom drawer, bottom drawer + top image, popup |
 | Trigger | Any of: on load · after N seconds · after N% scroll · leaving the page · inactive N s · reading a key section · back from another tab · return visit (none = CTA only). Capped per page view; skipped while the inline form is in use (except leaving) |
-| Intent | Each CTA (brochure, apply, fees, eligibility, syllabus, EMI, callback) and trigger opens the form with its own title, button and success screen; the lead is sent with `intent` + `trigger` |
+| Intent | Each CTA (brochure, apply, fees, eligibility, syllabus, EMI, callback) and trigger opens the form with its own title, button and success screen; the lead is sent with `intent` + `trigger`. Copy (form, success and exit screen) is editable per intent; the page's own intent can come from the URL (`?intent=fees`, `intentFromUrl()`) |
 | Urgency | Social-proof pill (count) · countdown to a deadline · seats-filled bar (% and batch) |
 | Trust | UGC / NAAC / No-cost EMI strip (badges are data) |
 | Flow | OTP verification on/off, collected in step 1 (with the phone) or step 2 (after Sign Up) · success screen: "Proceed with application" or "Wait for a callback" |

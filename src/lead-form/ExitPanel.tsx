@@ -1,20 +1,18 @@
 import { formatPhone, useLeadFlow } from './LeadFlow';
 import { assets } from './defaults';
+import { EXIT_DEFAULTS, intentCopy, useSurfaceIntent } from './intent';
 
 export function ExitPanel({ onContinue, onClose }: { onContinue(): void; onClose(): void }) {
   const { config, progress, values, onOtpStep } = useLeadFlow();
+  const copy = intentCopy(config, useSurfaceIntent());
   if (onOtpStep) return <OtpPendingExit phone={values.phone} onContinue={onContinue} onClose={onClose} />;
   // A pre-selected course alone doesn't mean the visitor has started.
   const showProgress = config.exitIntent.showProgress && progress > 0 && values.phone !== '';
   return (
     <div className="lf-panel lf-exit" role="dialog" aria-label="Before you go">
       <img className="lf-exit__icon" src={assets.hourglass} alt="" />
-      <h2 className="lf-exit__title">
-        Before you go, your degree
-        <br />
-        is a minute away
-      </h2>
-      <p className="lf-exit__text">A quick call can answer your questions on fees, EMI and eligibility. No pressure to enrol.</p>
+      <h2 className="lf-exit__title">{copy.exitTitle?.trim() || EXIT_DEFAULTS.title}</h2>
+      <p className="lf-exit__text">{copy.exitText?.trim() || EXIT_DEFAULTS.text}</p>
       {showProgress && (
         <div className="lf-exit__progress" aria-label={`${progress} of 5 details done`}>
           <div className="lf-exit__fill" style={{ width: `${Math.max(20, (progress / 5) * 100)}%` }}>
@@ -42,7 +40,7 @@ export function ExitPanel({ onContinue, onClose }: { onContinue(): void; onClose
         </div>
       </div>
       <button type="button" className="lf-black-btn" onClick={onContinue}>
-        Continue to Get a Call back
+        {copy.exitCta?.trim() || EXIT_DEFAULTS.cta}
       </button>
       <button type="button" className="lf-exit__dismiss" onClick={onClose}>
         No Thanks, Close

@@ -96,7 +96,7 @@ export function LeadFlowProvider({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
-  const [source, setSourceState] = useState<LeadSource>({ intent: 'default', trigger: 'banner', surface: 'banner' });
+  const [source, setSourceState] = useState<LeadSource>({ intent: config.pageIntent ?? 'default', trigger: 'banner', surface: 'banner' });
   const sourceRef = useRef(source);
   const setSource = useCallback((s: LeadSource) => {
     sourceRef.current = s;
@@ -120,6 +120,15 @@ export function LeadFlowProvider({
     if (courseTouched.current) return;
     setValues((v) => ({ ...v, course: initialValues(config).course }));
   }, [config]);
+
+  // The page's intent changed (playground): the banner follows it until the visitor opens an overlay.
+  const pageIntent = config.pageIntent ?? 'default';
+  useEffect(() => {
+    if (sourceRef.current.surface !== 'banner' || sourceRef.current.trigger !== 'banner') return;
+    const s: LeadSource = { intent: pageIntent, trigger: 'banner', surface: 'banner' };
+    sourceRef.current = s;
+    setSourceState(s);
+  }, [pageIntent]);
 
   const otpOn = config.otp.enabled;
   const otpAfterForm = otpOn && config.otp.step === 'after-form';
