@@ -260,8 +260,12 @@ export default function App() {
               <TriggerEditor config={config} set={set} />
             </Section>
 
-            <Section title="Intents">
-              <IntentEditor config={config} set={set} onPreview={(i) => ctlRef.current?.openForm(i)} />
+            <Section title="Copy by intent">
+              <IntentEditor config={config} set={set} onPreview={(i, sc) => ctlRef.current?.preview(i, sc)} />
+            </Section>
+
+            <Section title="Landing page intent">
+              <LandingIntent config={config} set={set} />
             </Section>
 
             <Section title="Urgency & trust">
@@ -534,6 +538,30 @@ function TriggerEditor({ config, set }: { config: LeadFormConfig; set(path: stri
   );
 }
 
+type Screen = 'form' | 'success' | 'exit';
+
+/** Intent chips: label, where it comes from on the page, and its group. */
+const INTENT_META: { id: LeadIntent; label: string; from: string; auto?: AutoTrigger }[] = [
+  { id: 'default', label: 'Default', from: 'Header "Open form", and the popup from load / delay / scroll' },
+  { id: 'brochure', label: 'Brochure', from: 'The Download Brochure button in the hero' },
+  { id: 'apply', label: 'Apply', from: 'The Apply Now button' },
+  { id: 'fees', label: 'Fees', from: 'View Full Fee Structure, and reading the Fees section' },
+  { id: 'eligibility', label: 'Eligibility', from: 'The Check Eligibility button' },
+  { id: 'syllabus', label: 'Syllabus', from: 'The Download Syllabus button' },
+  { id: 'emi', label: 'EMI', from: 'The Calculate My EMI button' },
+  { id: 'callback', label: 'Callback', from: 'The sticky Talk to a Counsellor button' },
+  { id: 'leave', label: 'Leaving', from: 'The visitor starts to leave the page', auto: 'leave' },
+  { id: 'idle', label: 'Inactive', from: 'No activity for a while', auto: 'idle' },
+  { id: 'tab-return', label: 'Back from tab', from: 'The visitor returns from another tab', auto: 'tab-return' },
+  { id: 'return', label: 'Return visit', from: 'A second or later visit to the site', auto: 'return-visit' },
+];
+
+const SCREENS: [Screen, string][] = [
+  ['form', 'Form'],
+  ['success', 'Success'],
+  ['exit', 'Exit'],
+];
+
 function IntentEditor({
   config,
   set,
@@ -541,54 +569,144 @@ function IntentEditor({
 }: {
   config: LeadFormConfig;
   set(path: string, value: unknown): void;
-  onPreview(intent: LeadIntent): void;
+  onPreview(intent: LeadIntent, screen: Screen): void;
 }) {
   const [which, setWhich] = useState<LeadIntent>('brochure');
-  const hasExit = !['leave'].includes(which);
-  const copy: IntentCopy = config.intents[which] ?? {
-    title: config.brand.title,
-    subtitle: config.brand.subtitle,
-    cta: config.brand.ctaText,
-    successText: '',
-  };
+  const [screen, setScreen] = useState<Screen>('form');
+  const meta = INTENT_META.find((m) => m.id === which)!;
+  const noExit = which === 'leave';
+  const tab: Screen = noExit && screen === 'exit' ? 'form' : screen;
+
+  const saved = config.intents[which];
+  const copy: IntentCopy = saved ?? { title: '', subtitle: '', cta: '', successText: '' };
   const put = (patch: Partial<IntentCopy>) => set(`intents.${which}`, { ...copy, ...patch });
+  const changed = (id: LeadIntent) => JSON.stringify(config.intents[id] ?? null) !== JSON.stringify(defaultConfig.intents[id] ?? null);
+
+  // Fallbacks shown as placeholders, so an empty field says what will appear.
+  const brandCta = config.brand.ctaText?.trim() || 'Sign Up';
+
+  const pick = (id: LeadIntent, sc: Screen = tab) => {
+    const next = id === 'leave' && sc === 'exit' ? 'form' : sc;
+    setWhich(id);
+    setScreen(next);
+    onPreview(id, next);
+  };
+
+  const chip = (m: (typeof INTENT_META)[number]) => (
+    <button key={m.id} type="button" className={`pg-chip${which === m.id ? ' on' : ''}`} onClick={() => pick(m.id)} aria-pressed={which === m.id}>
+      {m.label}
+      {changed(m.id) && <i className="pg-chip__dot" title="Copy changed" aria-label="changed" />}
+    </button>
+  );
+
+  return (
+    <div className="pg-intents">
+      <div className="pg-chipgroup">
+        <span>Buttons on the page</span>
+        <div className="pg-chips">{INTENT_META.filter((m) => !m.auto).map(chip)}</div>
+      </div>
+      <div className="pg-chipgroup">
+        <span>Automatic</span>
+        <div className="pg-chips">{INTENT_META.filter((m) => m.auto).map(chip)}</div>
+      </div>
+
+      <div className="pg-icard">
+        <div className="pg-icard__head">
+          <b>{meta.label}</b>
+          <small>{meta.from}</small>
+          {meta.auto && !config.overlay.triggers.includes(meta.auto) && (
+            <small className="pg-icard__warn">This trigger is off, so visitors won't see it. Turn it on under Placement.</small>
+          )}
+        </div>
+
+        <div className="pg-seg pg-seg--full" role="tablist" aria-label="Screen">
+          {SCREENS.map(([sc, label]) => (
+            <button
+              key={sc}
+              type="button"
+              role="tab"
+              aria-selected={tab === sc}
+              className={tab === sc ? 'on' : ''}
+              disabled={sc === 'exit' && noExit}
+              title={sc === 'exit' && noExit ? 'Closing this form skips the exit screen' : undefined}
+              onClick={() => pick(which, sc)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'form' && (
+          <>
+            <Text label="Title" value={copy.title} placeholder={config.brand.title} onChange={(v) => put({ title: v })} />
+            <Text label="Subtitle" value={copy.subtitle} placeholder={config.brand.subtitle} onChange={(v) => put({ subtitle: v })} />
+            <Text label="Button" value={copy.cta} placeholder={brandCta} onChange={(v) => put({ cta: v })} />
+          </>
+        )}
+        {tab === 'success' && (
+          <>
+            <TextArea
+              label="Message"
+              hint="Write {phone} where their number goes"
+              value={copy.successText}
+              placeholder="Standard message for the Success screen setting"
+              onChange={(v) => put({ successText: v })}
+            />
+            <Text
+              label="Button"
+              value={copy.successCta?.label ?? ''}
+              placeholder={config.success.variant === 'proceed' ? 'Proceed with My Application' : 'No button'}
+              onChange={(v) => put({ successCta: v ? { label: v, url: copy.successCta?.url ?? '#' } : undefined })}
+            />
+            {copy.successCta && (
+              <Text label="Button link" value={copy.successCta.url} placeholder="https://…" onChange={(v) => put({ successCta: { label: copy.successCta!.label, url: v } })} />
+            )}
+            <p className="pg-small">Preview uses sample details (Priya, +91 98765 43210).</p>
+          </>
+        )}
+        {tab === 'exit' && (
+          <>
+            <Text label="Title" value={copy.exitTitle ?? ''} placeholder={EXIT_DEFAULTS.title} onChange={(v) => put({ exitTitle: v })} />
+            <TextArea label="Text" value={copy.exitText ?? ''} placeholder={EXIT_DEFAULTS.text} onChange={(v) => put({ exitText: v })} />
+            <Text label="Button" value={copy.exitCta ?? ''} placeholder={EXIT_DEFAULTS.cta} onChange={(v) => put({ exitCta: v })} />
+            <p className="pg-small">Shown when someone closes this form without submitting.</p>
+          </>
+        )}
+
+        <div className="pg-icard__foot">
+          <button type="button" className="pg-linkbtn" onClick={() => onPreview(which, tab)}>
+            Show in preview
+          </button>
+          {changed(which) && (
+            <button
+              type="button"
+              className="pg-linkbtn"
+              onClick={() => {
+                set(`intents.${which}`, defaultConfig.intents[which]);
+                onPreview(which, tab);
+              }}
+            >
+              Reset to default
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="pg-small">Empty fields use the grey text shown. Every lead is sent with its intent, so counsellors know what the visitor asked for.</p>
+    </div>
+  );
+}
+
+function LandingIntent({ config, set }: { config: LeadFormConfig; set(path: string, value: unknown): void }) {
+  const value = config.pageIntent ?? 'default';
+  const options = INTENT_META.filter((m) => !m.auto).map((m) => [m.id, m.label] as [LeadIntent, string]);
   return (
     <>
-      <Select<LeadIntent>
-        label="Landing page intent"
-        value={config.pageIntent ?? 'default'}
-        options={INTENTS.filter(([v]) => !['leave', 'idle', 'tab-return', 'return'].includes(v))}
-        onChange={(v) => set('pageIntent', v)}
-      />
-      <p className="pg-small">
-        What the ad or link promised. The banner form and the load / delay / scroll popup use it. On a real page it comes from the URL, e.g.{' '}
-        <code>?intent=fees</code>.
-      </p>
-      <Select<LeadIntent> label="Edit copy for" value={which} options={INTENTS} onChange={setWhich} />
-      {which === 'default' && !config.intents.default && <p className="pg-small">Uses the Brand title, subtitle and CTA until you edit it here.</p>}
-      <Text label="Title" value={copy.title} onChange={(v) => put({ title: v })} />
-      <Text label="Subtitle" value={copy.subtitle} onChange={(v) => put({ subtitle: v })} />
-      <Text label="Button" value={copy.cta} onChange={(v) => put({ cta: v })} />
-      <Text label="Success message ({phone} = their number)" value={copy.successText} onChange={(v) => put({ successText: v })} />
-      <Text
-        label="Success button (empty = default)"
-        value={copy.successCta?.label ?? ''}
-        onChange={(v) => put({ successCta: v ? { label: v, url: copy.successCta?.url ?? '#' } : undefined })}
-      />
-      {copy.successCta && <Text label="Success button link" value={copy.successCta.url} onChange={(v) => put({ successCta: { label: copy.successCta!.label, url: v } })} />}
-      {hasExit && (
-        <>
-          <Text label="Exit screen title (empty = standard)" value={copy.exitTitle ?? ''} placeholder={EXIT_DEFAULTS.title} onChange={(v) => put({ exitTitle: v })} />
-          <Text label="Exit screen text" value={copy.exitText ?? ''} placeholder={EXIT_DEFAULTS.text} onChange={(v) => put({ exitText: v })} />
-          <Text label="Exit screen button" value={copy.exitCta ?? ''} placeholder={EXIT_DEFAULTS.cta} onChange={(v) => put({ exitCta: v })} />
-        </>
-      )}
-      {which === 'leave' && <p className="pg-small">The leaving-the-page form closes without an exit screen, so it has no exit copy.</p>}
-      <button type="button" className="pg-add" onClick={() => onPreview(which)}>
-        Preview this intent
-      </button>
-      <p className="pg-small">Preview opens the form with this copy. Close it to see the exit screen; submit it to see the success screen.</p>
-      <p className="pg-small">Every lead is sent with its intent and trigger, so the CRM and counsellors know what the visitor asked for.</p>
+      <p className="pg-small">What the ad or link promised. The banner form and the load / delay / scroll popup open with this intent's copy.</p>
+      <Select<LeadIntent> label="Visitors arrive wanting" value={value} options={options} onChange={(v) => set('pageIntent', v)} />
+      <div className="pg-urlhint">
+        <span>Ad link for this</span>
+        <code>…/mba-product-management{value === 'default' ? '' : `?intent=${value}`}</code>
+      </div>
     </>
   );
 }
@@ -851,6 +969,27 @@ function Num({ label, value, min, max, onChange }: { label: string; value: numbe
     <label className="pg-field pg-field--row">
       <span>{label}</span>
       <input type="number" value={value} min={min} max={max} onChange={(e) => onChange(Math.min(max, Math.max(min, Number(e.target.value) || 0)))} />
+    </label>
+  );
+}
+function TextArea({
+  label,
+  hint,
+  value,
+  placeholder,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  value: string;
+  placeholder?: string;
+  onChange(v: string): void;
+}) {
+  return (
+    <label className="pg-field">
+      <span>{label}</span>
+      <textarea rows={3} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      {hint && <small className="pg-small">{hint}</small>}
     </label>
   );
 }

@@ -144,3 +144,26 @@ body { font-family: 'Poppins', system-ui, sans-serif; background: var(--pg-bg); 
 .pg-openas { max-width: 210px; height: 32px; border: 1px solid #ddd; border-radius: 8px; padding: 0 8px; font: inherit; font-size: 12.5px; background: #fff; }
 .pg-note--lead { background: #eaf6ef; border-color: #bfe3cd; }
 .pg-badge .pg-small { margin: 0; }
+
+/* Copy-by-intent editor */
+.pg-intents { display: flex; flex-direction: column; gap: 10px; }
+.pg-chipgroup { display: flex; flex-direction: column; gap: 6px; }
+.pg-chipgroup > span { font-size: 11px; color: var(--pg-muted); }
+.pg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pg-chip { position: relative; border: 1px solid var(--pg-line); background: #fff; border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 12px; cursor: pointer; color: var(--pg-text); }
+.pg-chip:hover { border-color: #bdbdc5; }
+.pg-chip.on { background: var(--pg-accent); border-color: var(--pg-accent); color: #fff; }
+.pg-chip__dot { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: #e8a33a; border: 2px solid #fff; }
+.pg-icard { border: 1px solid var(--pg-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 10px; background: #fafafb; }
+.pg-icard__head { display: flex; flex-direction: column; gap: 2px; }
+.pg-icard__head b { font-size: 13px; }
+.pg-icard__head small { font-size: 11px; color: var(--pg-muted); line-height: 1.4; }
+.pg-icard__warn { color: #a15c07 !important; }
+.pg-icard .pg-seg button:disabled { opacity: .4; cursor: not-allowed; }
+.pg-icard__foot { display: flex; gap: 14px; }
+.pg-linkbtn { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--pg-accent); cursor: pointer; font-weight: 500; }
+.pg-linkbtn:hover { text-decoration: underline; }
+.pg-field textarea { font: inherit; font-size: 12.5px; padding: 7px 9px; border: 1px solid var(--pg-line); border-radius: 7px; background: #fff; color: var(--pg-text); resize: vertical; min-height: 56px; }
+.pg-field input::placeholder, .pg-field textarea::placeholder { color: #a5a5ae; }
+.pg-urlhint { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--pg-muted); }
+.pg-urlhint code { font-size: 11px; background: #f4f4f6; border: 1px solid var(--pg-line); border-radius: 6px; padding: 5px 7px; color: var(--pg-text); word-break: break-all; }

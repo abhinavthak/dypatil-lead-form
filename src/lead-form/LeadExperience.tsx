@@ -6,12 +6,14 @@ import { SuccessPanel } from './SuccessPanel';
 import { ExitPanel } from './ExitPanel';
 import { CloseX } from './icons';
 import { bumpExitCount, getExitCount } from './exitCount';
-import { IntentCtx } from './intent';
+import { IntentCtx, useSurfaceIntent } from './intent';
 import { countVisit } from './visits';
 import { mockApi } from './mockApi';
 import type { AutoTrigger, Device, LeadApi, LeadData, LeadFormConfig, LeadIntent, LeadSource, OpenTrigger, OverlayStyle } from './types';
 
 type View = 'form' | 'exit';
+/** A screen shown on its own for editing copy (playground), without a real lead behind it. */
+export type PreviewScreen = 'form' | 'success' | 'exit';
 
 const themeVars = (c: LeadFormConfig) => {
   const cta = c.brand.ctaColor || c.brand.primaryColor;
@@ -39,8 +41,12 @@ interface OverlayCtl {
   style: OverlayStyle;
   intent: LeadIntent;
   trigger: OpenTrigger;
+  /** The screen being previewed, or null for a real form. */
+  previewing: PreviewScreen | null;
   /** Open the form for a page CTA, with that CTA's intent (e.g. 'brochure'). */
   openForm(intent?: LeadIntent): void;
+  /** Show one screen of an intent for editing its copy. Doesn't change the lead or count as an open. */
+  preview(intent: LeadIntent, screen: PreviewScreen): void;
 }
 
 const OverlayCtx = createContext<OverlayCtl | null>(null);
@@ -94,6 +100,7 @@ function Controller({ config, device, scrollRoot, onFocusBanner, children }: Lea
   const [view, setView] = useState<View>('form');
   const [intent, setIntent] = useState<LeadIntent>('default');
   const [trigger, setTrigger] = useState<OpenTrigger>('cta');
+  const [previewing, setPreviewing] = useState<PreviewScreen | null>(null);
 
   // When there is no overlay form, exit intent still needs a container.
   const style: OverlayStyle = configured !== 'none' ? configured : device === 'desktop' ? 'popup' : 'mobile-popup';
@@ -105,11 +112,20 @@ function Controller({ config, device, scrollRoot, onFocusBanner, children }: Lea
       setIntent(nextIntent);
       setTrigger(how);
       setSource({ intent: nextIntent, trigger: how, surface: 'overlay' });
+      setPreviewing(null);
       setView('form');
       setOpen(true);
     },
     [setSource],
   );
+
+  const preview = useCallback((nextIntent: LeadIntent, screen: PreviewScreen) => {
+    setIntent(nextIntent);
+    setTrigger('cta');
+    setPreviewing(screen);
+    setView(screen === 'exit' ? 'exit' : 'form');
+    setOpen(true);
+  }, []);
 
   const openForm = useCallback(
     (nextIntent: LeadIntent = 'default') => {
@@ -124,6 +140,10 @@ function Controller({ config, device, scrollRoot, onFocusBanner, children }: Lea
   );
 
   const requestClose = () => {
+    if (previewing) {
+      setPreviewing(null);
+      return setOpen(false);
+    }
     if (view === 'exit' && !flow.submitted) return; // only "No Thanks, Close" or "Continue" leave the exit screen
     if (view === 'form' && !flow.submitted) {
       // Closing on the step-2 OTP screen always shows the OTP-pending version: the lead is filled in and only
@@ -138,9 +158,16 @@ function Controller({ config, device, scrollRoot, onFocusBanner, children }: Lea
     setOpen(false);
   };
 
-  const dismissExit = () => setOpen(false);
+  const dismissExit = () => {
+    setPreviewing(null);
+    setOpen(false);
+  };
 
   const continueFromExit = () => {
+    if (previewing) {
+      setPreviewing('form');
+      return setView('form');
+    }
     if (hasOverlayForm) return setView('form');
     setOpen(false);
     onFocusBanner?.();
@@ -160,12 +187,15 @@ function Controller({ config, device, scrollRoot, onFocusBanner, children }: Lea
   const autoOpens = useRef(0);
   const fired = useRef(new Set<AutoTrigger>());
 
-  // Reset the auto-open state whenever the configuration changes (playground).
+  // Reset the auto-open state when placement or trigger settings change (playground). Copy edits don't reset it,
+  // so a preview stays open while its text is being edited.
+  const overlayKey = `${JSON.stringify(config.overlay)}|${config.banner.enabled}`;
   useEffect(() => {
     autoOpens.current = 0;
     fired.current = new Set();
+    setPreviewing(null);
     setOpen(false);
-  }, [config, device]);
+  }, [overlayKey, device]);
 
   const fireAuto = useCallback(
     (how: AutoTrigger, nextIntent: LeadIntent) => {
@@ -304,14 +334,14 @@ function Controller({ config, device, scrollRoot, onFocusBanner, children }: Lea
     return () => cleanups.forEach((c) => c());
   }, [config.overlay, config.pageIntent, hasOverlayForm, scrollRoot, device, fireAuto]);
 
-  const ctl: OverlayCtl = { open, view, style, intent, trigger, openForm };
+  const ctl: OverlayCtl = { open, view, style, intent, trigger, previewing, openForm, preview };
 
   return (
     <OverlayCtx.Provider value={ctl}>
       {children}
       {open && (
         <IntentCtx.Provider value={intent}>
-          <Overlay style={style} view={view} onClose={requestClose} onContinue={continueFromExit} onDismiss={dismissExit} />
+          <Overlay style={style} view={view} previewing={previewing} onClose={requestClose} onContinue={continueFromExit} onDismiss={dismissExit} />
         </IntentCtx.Provider>
       )}
     </OverlayCtx.Provider>
@@ -348,20 +378,24 @@ export function BannerForm() {
 function Overlay({
   style,
   view,
+  previewing,
   onClose,
   onContinue,
   onDismiss,
 }: {
   style: OverlayStyle;
   view: View;
+  previewing: PreviewScreen | null;
   onClose(): void;
   onContinue(): void;
   onDismiss(): void;
 }) {
   const { submitted, config } = useLeadFlow();
+  const intent = useSurfaceIntent();
   const shell = style.startsWith('sidebar') ? 'sidebar' : style.startsWith('bottom-drawer') ? 'drawer' : 'popup';
+  const screen: PreviewScreen = previewing ?? (submitted ? 'success' : view);
   // Success and exit screens drop the promo image (as in the designs).
-  const showForm = view === 'form' && !submitted;
+  const showForm = screen === 'form';
   const image = showForm
     ? style === 'popup-side-image'
       ? 'side'
@@ -376,15 +410,17 @@ function Overlay({
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  const isExit = screen === 'exit';
   return (
     <div className={`lf lf-overlay lf-overlay--${shell}`} style={themeVars(config)}>
       <div className="lf-backdrop" onClick={onClose} />
       <div
-        className={`lf-shell lf-shell--${shell}${image === 'side' ? ' has-side' : ''}${view === 'exit' && showForm === false && !submitted ? ' is-exit' : ''}${submitted ? ' is-success' : ''}`}
+        className={`lf-shell lf-shell--${shell}${image === 'side' ? ' has-side' : ''}${isExit ? ' is-exit' : ''}${screen === 'success' ? ' is-success' : ''}`}
         role="dialog"
         aria-modal="true"
       >
-        {!(view === 'exit' && !submitted) && (
+        {/* The real exit screen has no ✕ (only its two buttons leave it); a preview can always be closed. */}
+        {(!isExit || previewing) && (
           <button type="button" className={`lf-close${image === 'top' ? ' lf-close--light' : ''}`} aria-label="Close" onClick={onClose}>
             <CloseX size={shell === 'drawer' ? 12 : 10} />
           </button>
@@ -392,7 +428,13 @@ function Overlay({
         {image === 'side' && <img className="lf-side-img" src={config.overlay.sideImage} alt="" />}
         <div className="lf-shell__main">
           {image === 'top' && <img className="lf-top-img" src={config.overlay.topImage} alt="" />}
-          {submitted ? <SuccessPanel /> : view === 'exit' ? <ExitPanel onContinue={onContinue} onClose={onDismiss} /> : <FormPanel />}
+          {screen === 'success' ? (
+            <SuccessPanel previewIntent={previewing ? intent : undefined} />
+          ) : isExit ? (
+            <ExitPanel onContinue={onContinue} onClose={onDismiss} />
+          ) : (
+            <FormPanel />
+          )}
         </div>
       </div>
     </div>

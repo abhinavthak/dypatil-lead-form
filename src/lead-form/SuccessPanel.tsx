@@ -2,6 +2,7 @@ import { formatPhone, useLeadFlow } from './LeadFlow';
 import { assets } from './defaults';
 import { ArrowRight } from './icons';
 import { intentCopy } from './intent';
+import type { LeadIntent } from './types';
 
 const steps = [
   { icon: assets.iconCall, title: 'Counselling call', sub: 'Talk through the course, fees and No-cost EMI options.', next: true },
@@ -9,12 +10,14 @@ const steps = [
   { icon: assets.iconSeat, title: 'Secure your seat', sub: 'Confirm your admission and start learning.' },
 ];
 
-export function SuccessPanel() {
+/** `previewIntent`: show this intent's success screen with sample details (copy editing), not a real lead's. */
+export function SuccessPanel({ previewIntent }: { previewIntent?: LeadIntent } = {}) {
   const { config, values, source } = useLeadFlow();
   // The success screen follows the intent the lead was submitted with (e.g. brochure → download button).
-  const copy = intentCopy(config, source.intent);
-  const firstName = values.name.trim().split(/\s+/)[0] || 'there';
-  const phone = <b>{formatPhone(values.phone)}</b>;
+  const copy = intentCopy(config, previewIntent ?? source.intent);
+  const sample = previewIntent !== undefined;
+  const firstName = values.name.trim().split(/\s+/)[0] || (sample ? 'Priya' : 'there');
+  const phone = <b>{formatPhone(values.phone || (sample ? '9876543210' : ''))}</b>;
   const proceed = config.success.variant === 'proceed';
   return (
     <div className="lf-panel lf-success" role="status">
