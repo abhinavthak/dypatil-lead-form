@@ -412,9 +412,9 @@ export default function App() {
             <Section title="Form style">
               <Select<FormStyle>
                 label="Style"
-                value={config.brand.formStyle ?? 'classic'}
+                value={config.brand.formStyle === 'card' ? 'card' : 'default'}
                 options={[
-                  ['classic', 'Classic (placeholders in bordered fields)'],
+                  ['default', 'Default form (placeholders in bordered fields)'],
                   ['card', 'Labelled card (labels above filled fields)'],
                 ]}
                 onChange={(v) => set('brand.formStyle', v)}

@@ -407,7 +407,7 @@
 .lf--card .lf-field input::placeholder, .lf--card .lf-field select.is-placeholder { color: #8b8b95; }
 .lf--card .lf-field--select > svg { stroke: #777; }
 .lf--card .lf-field.is-filled { border-color: transparent; background: var(--lf-input-bg); }
-/* Pre-filled for an existing lead: keep the light-blue hint from the classic style. */
+/* Pre-filled for an existing lead: keep the light-blue hint from the default form. */
 .lf--card .lf-field.is-filled.is-auto { background: var(--lf-filled); }
 /* Locked until the phone is verified: same field, greyed text (the tooltip says why). */
 .lf--card .lf-field.is-locked { border-color: transparent; background: var(--lf-input-bg); }
