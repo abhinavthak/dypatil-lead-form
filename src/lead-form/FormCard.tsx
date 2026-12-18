@@ -7,6 +7,7 @@ import type { ClipboardEvent, KeyboardEvent } from 'react';
 import { formatPhone, useLeadFlow } from './LeadFlow';
 import type { Field } from './LeadFlow';
 import { assets } from './defaults';
+import { intentCopy, useSurfaceIntent } from './intent';
 import { formatDeadline, useCountdown } from './useCountdown';
 import { Chevron, Spinner, Users, VerifiedTick, trustIcons } from './icons';
 
@@ -81,13 +82,14 @@ const LiveDot = () => <span className="lf-live" title="Live" aria-label="Live da
 
 export function FormHeader() {
   const { config } = useLeadFlow();
+  const copy = intentCopy(config, useSurfaceIntent());
   const u = useUrgency();
   const { socialProof, countdown } = config.urgency;
   return (
     <>
       <div className="lf-head">
-        <h2 className="lf-title">{config.brand.title}</h2>
-        <p className="lf-sub">{config.brand.subtitle}</p>
+        <h2 className="lf-title">{copy.title}</h2>
+        <p className="lf-sub">{copy.subtitle}</p>
         {u.shown('social-proof') && (
           <div className="lf-proof">
             <img src={socialProof.avatars} alt="" />
@@ -127,14 +129,17 @@ export function FormHeader() {
 }
 
 function OtpBlock({ showLabel = true }: { showLabel?: boolean }) {
-  const { values, otp, otpError, phoneStatus, resendIn, setOtp, resendOtp, config, submitting } = useLeadFlow();
+  const { values, otp, otpError, phoneStatus, resendIn, setOtp, resendOtp, config, submitting, apiError } = useLeadFlow();
   const busy = phoneStatus === 'verifying' || phoneStatus === 'sending' || submitting;
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const len = config.otp.length;
 
   useEffect(() => {
-    if (phoneStatus === 'otp' && !otpError && otp === '') refs.current[0]?.focus();
-    if (otpError) refs.current[0]?.focus();
+    const first = refs.current[0];
+    // The banner and the overlay share one lead, so both show this block: only the one in front takes focus.
+    if (first?.closest('.lf-card--banner') && document.querySelector('.lf-overlay')) return;
+    if (phoneStatus === 'otp' && !otpError && otp === '') first?.focus();
+    if (otpError) first?.focus();
   }, [phoneStatus, otpError, otp]);
 
   const onChange = (i: number, raw: string) => {
@@ -195,9 +200,9 @@ function OtpBlock({ showLabel = true }: { showLabel?: boolean }) {
         ))}
       </div>
       <div className="lf-otp__meta">
-        {otpError ? (
+        {otpError || apiError ? (
           <span className="lf-otp__err" role="alert">
-            Incorrect OTP. Please try again.
+            {otpError ? 'Incorrect OTP. Please try again.' : apiError}
           </span>
         ) : phoneStatus === 'verifying' || submitting ? (
           <span>Verifying…</span>
@@ -412,6 +417,7 @@ const BackArrow = () => (
 /** Step 2 (otp.step = 'after-form'): verify the number, then the lead is submitted. */
 function OtpStep() {
   const { config, values, otp, otpError, phoneStatus, submitting, setOtp, editPhone } = useLeadFlow();
+  const cta = intentCopy(config, useSurfaceIntent()).cta;
   const sending = phoneStatus === 'sending';
   const busy = sending || phoneStatus === 'verifying' || submitting;
   const ready = otp.length === config.otp.length && !otpError;
@@ -442,7 +448,7 @@ function OtpStep() {
       <div className="lf-grow" />
       <div className="lf-submitwrap">
         <button type="button" className="lf-submit" disabled={!ready || busy} onClick={() => setOtp(otp)}>
-          {busy && !sending ? <Spinner /> : `Verify & ${config.brand.ctaText?.trim() || 'Sign Up'}`}
+          {busy && !sending ? <Spinner /> : `Verify & ${cta}`}
         </button>
       </div>
     </div>
@@ -450,7 +456,8 @@ function OtpStep() {
 }
 
 export function FormBody() {
-  const { config, phoneStatus, canSubmit, submitting, submit, incomplete, otpAfterForm, onOtpStep } = useLeadFlow();
+  const { config, phoneStatus, canSubmit, submitting, submit, incomplete, otpAfterForm, onOtpStep, apiError } = useLeadFlow();
+  const cta = intentCopy(config, useSurfaceIntent()).cta;
   const ctaTip = useTapTip();
   const otpInline = config.otp.enabled && !otpAfterForm;
   const ctaReason = submitReason(incomplete, phoneStatus, otpInline);
@@ -498,10 +505,16 @@ export function FormBody() {
         onClick={!canSubmit && !submitting ? ctaTip.flash : undefined}
       >
         <button type="submit" className="lf-submit" disabled={!canSubmit} aria-disabled={!canSubmit}>
-          {submitting ? <Spinner /> : config.brand.ctaText?.trim() || 'Sign Up'}
+          {submitting || phoneStatus === 'sending' ? <Spinner /> : cta}
         </button>
         {!canSubmit && !submitting && <span className="lf-sr">{ctaReason}</span>}
       </div>
+      {/* Send-OTP / submit failures (the OTP box shows its own). */}
+      {apiError && !showOtp && (
+        <p className="lf-api-err" role="alert">
+          {apiError}
+        </p>
+      )}
       </div>
       {onOtpStep && <OtpStep />}
       </div>

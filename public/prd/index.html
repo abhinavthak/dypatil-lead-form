@@ -336,7 +336,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
       <li><a href="#placements"><span>2</span>Where it appears</a>
         <ol><li><a href="#desktop">Desktop</a></li><li><a href="#mobile">Mobile</a></li></ol></li>
       <li><a href="#behaviour"><span>3</span>How it behaves</a>
-        <ol><li><a href="#verify">Verify phone</a></li><li><a href="#new-lead">New lead</a></li><li><a href="#existing-lead">Existing lead</a></li><li><a href="#form-rules">Rules</a></li><li><a href="#otp-step">OTP step 1 or 2</a></li><li><a href="#lead-capture">Lead capture</a></li><li><a href="#urgency">Urgency elements</a></li></ol></li>
+        <ol><li><a href="#verify">Verify phone</a></li><li><a href="#new-lead">New lead</a></li><li><a href="#existing-lead">Existing lead</a></li><li><a href="#form-rules">Rules</a></li><li><a href="#otp-step">OTP step 1 or 2</a></li><li><a href="#lead-capture">Lead capture</a></li><li><a href="#urgency">Urgency elements</a></li><li><a href="#intents">Intents &amp; triggers</a></li></ol></li>
       <li><a href="#exit"><span>4</span>Exit intent</a></li>
       <li><a href="#config"><span>5</span>Configuration</a></li>
       <li><a href="#tracking"><span>6</span>Tracking events</a>
@@ -350,7 +350,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
     <p class="lede">One phone-verified lead form that marketing can place, style and tune per landing page, on desktop and mobile, without engineering work.</p>
     <ul class="meta">
       <li><div><b>Owner</b>&nbsp; Abhinav Thakur</div></li>
-      <li><div><b>Updated</b>&nbsp; 29 Nov 2026</div></li>
+      <li><div><b>Updated</b>&nbsp; 15 Dec 2026</div></li>
       <li><b>Jira</b>&nbsp; <a href="https://upgrad-jira.atlassian.net/browse/DEG-10697" target="_blank" rel="noopener">DEG-10697</a></li>
       <li><span class="pill pill--green">Prototype ready for review</span></li>
     </ul>
@@ -359,7 +359,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
       <h2>At a glance</h2>
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/></svg><p><b>Banner + overlays</b><span>Inline hero form plus a popup, sidebar or bottom drawer, chosen separately for desktop and mobile.</span></p></div>
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3z"/><path d="M9 12l2 2 4-4"/></svg><p><b>Phone first, verified by OTP</b><span>OTP with the phone (fields unlock after) or after Sign Up on its own screen, set per page. Existing leads are pre-filled.</span></p></div>
-      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><p><b>Exit intent on close</b><span>Closing an unsubmitted form shows a "Before you go" screen, every time.</span></p></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><p><b>Exit intent on close</b><span>Closing an unsubmitted form shows a "Before you go" screen: every time, once, or a set number of times per session.</span></p></div>
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><p><b>20 tracked events</b><span>Full funnel from view to submit, with no personal data in analytics.</span></p></div>
     </div>
 
@@ -411,7 +411,8 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
       <h4>Rules for both</h4>
       <ul class="rules rules--bullets">
         <li><div>Promo images show only on the form; success and exit screens are plain cards.</div></li>
-        <li><div>The overlay opens per the configured trigger (on load, after a delay, after a scroll depth, or only on CTA click), and <b>Download Brochure</b> / <b>Apply Now</b> buttons on the page always open it.</div></li>
+        <li><div>The overlay opens per the configured <b>triggers</b>, and every CTA on the page (Download Brochure, Apply Now, View Fees …) always opens it with that CTA's <b>intent</b>. See <a href="#intents">Intents &amp; triggers</a>.</div></li>
+        <li><div><b>No automatic popup while the inline form is in use.</b> If the visitor's cursor is in a banner form field, or they have typed anything, an automatic trigger is skipped. A pre-selected course doesn't count as typing. The one exception is <b>leaving the page</b>: it still opens the overlay, carrying over what they typed. The page's buttons always open the overlay.</div></li>
       </ul>
     </section>
 
@@ -474,7 +475,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
         <li><div>The card <b>keeps the same size</b> on both steps (the OTP screen takes the details step's space), so the overlay never jumps.</div></li>
         <li><div><b>Back</b> / <b>Change</b> return to the details with everything still filled in. Changing the number means a new OTP on the next Sign Up.</div></li>
         <li><div>The code is checked as soon as all 4 digits are entered; <b>Verify &amp; {CTA text}</b> retries the same code.</div></li>
-        <li><div>Existing leads: the lookup runs as soon as a valid number is typed, so known details are pre-filled before the OTP (same as OTP off).</div></li>
+        <li><div>Existing leads: <b>no pre-fill</b> in step-2 mode or with OTP off. Showing saved details before the number is verified would let anyone type a number and see its owner's name and email. The CRM still matches the lead by phone on submit and updates it instead of creating a duplicate.</div></li>
         <li><div>Closing the overlay on the OTP screen shows the <a href="#exit-otp"><b>OTP pending</b> exit screen</a>.</div></li>
       </ul>
 
@@ -537,12 +538,52 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
         <li><div>If the API fails or is slow, the form shows the <b>manual values as a fallback</b>, so a real-time element still needs them.</div></li>
         <li><div>The countdown ticks every second either way; real-time only changes where the deadline comes from.</div></li>
       </ul>
+
+      <h3 id="intents">Intents &amp; triggers <span class="tag tag--neutral">why it opened · what they want</span></h3>
+      <p>Every form open has a <b>trigger</b> (why it opened) and an <b>intent</b> (what the visitor wants). The intent sets the form's <b>title, subtitle and button</b>, the <b>success screen</b> (message and button, e.g. the brochure download), and is <b>sent with the lead</b>, so counsellors know whether someone asked for fees or a brochure before they call.</p>
+      <h4>Click intents <span style="color:var(--faint);font-weight:400">page CTAs, always on</span></h4>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Intent</th><th>CTA on the page</th><th>Form title / button</th><th>Success screen gives</th></tr></thead>
+        <tbody>
+          <tr><td><code>default</code></td><td>Header "Open form", automatic opens</td><td>Brand title / Sign Up</td><td>Proceed or callback (Success setting)</td></tr>
+          <tr><td><code>brochure</code></td><td>Download Brochure</td><td>Download the Brochure / Get Brochure</td><td><b>Download Brochure (PDF)</b></td></tr>
+          <tr><td><code>apply</code></td><td>Apply Now</td><td>Start Your Application / Start Application</td><td><b>Continue Application</b></td></tr>
+          <tr><td><code>fees</code></td><td>View Full Fee Structure</td><td>See the Full Fee Structure / View Fees</td><td><b>View Fee Structure</b></td></tr>
+          <tr><td><code>eligibility</code></td><td>Check Eligibility</td><td>Check Your Eligibility / Check Eligibility</td><td>Counsellor confirms eligibility and documents</td></tr>
+          <tr><td><code>syllabus</code></td><td>Download Syllabus</td><td>Get the Detailed Syllabus / Get Syllabus</td><td><b>Download Syllabus (PDF)</b></td></tr>
+          <tr><td><code>emi</code></td><td>Calculate My EMI</td><td>Plan Your No-cost EMI / Get My EMI Plan</td><td>Counsellor calls with EMI options</td></tr>
+          <tr><td><code>callback</code></td><td>Talk to a Counsellor (sticky button)</td><td>Talk to a Counsellor / Request a Call Back</td><td>Call within 30 min (10 am to 7 pm)</td></tr>
+        </tbody>
+      </table></div>
+      <h4>Automatic triggers <span style="color:var(--faint);font-weight:400">configurable, any combination</span></h4>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Trigger</th><th>Fires when</th><th>Opens with intent</th></tr></thead>
+        <tbody>
+          <tr><td>On page load</td><td>Immediately</td><td><code>default</code></td></tr>
+          <tr><td>After a delay</td><td>N seconds after landing (3)</td><td><code>default</code></td></tr>
+          <tr><td>After scrolling</td><td>N% of the page scrolled (40)</td><td><code>default</code></td></tr>
+          <tr><td><b>Leaving the page</b></td><td><span class="tag tag--desktop">Desktop</span> the cursor leaves through the top edge (towards tabs / close). <span class="tag tag--mobile">Mobile</span> a fast flick back up the page after reading at least a screen. Ignored in the first 4 seconds.</td><td><code>leave</code> "Leaving Already?"</td></tr>
+          <tr><td><b>Inactive</b></td><td>No mouse, key, touch or scroll for N seconds (20)</td><td><code>idle</code> "Need Help Deciding?"</td></tr>
+          <tr><td><b>Reading a key section</b></td><td>A section marked <code>data-lead-intent</code> (e.g. Fees) stays at least half on screen for N seconds (3)</td><td>The section's intent, e.g. <code>fees</code></td></tr>
+          <tr><td><b>Back from another tab</b></td><td>The visitor switches tabs for 3 s or more and comes back (often comparing colleges)</td><td><code>tab-return</code> "Comparing Programs?"</td></tr>
+          <tr><td><b>Return visit</b></td><td>Second or later browser session on the site, 1.5 s after landing</td><td><code>return</code> "Welcome Back"</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="rules rules--bullets">
+        <li><div>The first trigger to fire opens the form. Each trigger fires <b>at most once per page view</b>, and automatic opens are capped per page view (<b>Max automatic opens</b>, default 2). CTA clicks are never capped.</div></li>
+        <li><div>Never while the form is already open or after the lead is submitted.</div></li>
+        <li><div>Closing a form opened by <b>Leaving the page</b> closes it directly: no "Before you go" screen on top (that would ask twice). The OTP-pending exit screen still shows in step-2 OTP mode.</div></li>
+        <li><div><b>Banner only (no overlay):</b> a CTA scrolls to the banner form, which takes the CTA's title and success screen.</div></li>
+        <li><div>Copy for every intent is editable. An intent with no copy uses <code>default</code>, which falls back to the Brand title, subtitle and CTA text.</div></li>
+        <li><div>Every lead carries <code>lead_intent</code>, <code>open_trigger</code> and <code>placement</code>. If the visitor switches from the overlay to the banner, the banner's source wins.</div></li>
+        <li><div><b>More intents worth adding later:</b> compare programs, scholarship check, webinar or live demo booking, campus or centre visit, sample certificate, placement report, WhatsApp chat, and "notify me when the next batch opens".</div></li>
+      </ul>
     </section>
 
     <!-- 4 -->
     <section id="exit">
       <div class="sec-head"><span class="sec-num">04</span><h2>Exit intent</h2></div>
-      <p class="intro">Shown <b>only when someone tries to close the form overlay</b> before submitting (✕, clicking outside, or Esc), <b>every time</b> they try. It appears inside the popup / sidebar / drawer, replacing the form.</p>
+      <p class="intro">Shown <b>only when someone tries to close the form overlay</b> before submitting (✕, clicking outside, or Esc). <b>How often it shows is configurable.</b> It appears inside the popup / sidebar / drawer, replacing the form.</p>
       <div class="callout callout--warn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0zM12 9v4M12 17h.01"/></svg>
         <p>The inline banner form has <b>no close button</b>, so it never shows exit intent. Nothing else triggers it: no cursor-leave detection, no back-button or tab tracking.</p>
@@ -552,6 +593,20 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
         <figure class="shot shot--wide"><button class="shot__img" type="button"><img src="images/exit-intent.jpg" width="1019" height="578" alt="Desktop exit-intent screen in a popup" loading="lazy" decoding="async"></button><figcaption><span class="tag tag--desktop">Desktop</span><br>Replaces the form inside the popup / sidebar.</figcaption></figure>
         <figure class="shot"><button class="shot__img" type="button"><img src="images/mobile-exit-intent.jpg" width="360" height="744" alt="Mobile exit-intent screen in a bottom drawer" loading="lazy" decoding="async"></button><figcaption><span class="tag tag--mobile">Mobile</span><br>Replaces the form inside the drawer / popup.</figcaption></figure>
       </div>
+      <h3 id="exit-frequency">How often it shows <span class="tag tag--neutral">configurable</span></h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Setting</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td><b>Every time</b> <span class="tag tag--neutral">default</span></td><td>Shows on every attempt to close.</td></tr>
+          <tr><td><b>Once per session</b></td><td>Shows on the first attempt only. After that, closing just closes the form.</td></tr>
+          <tr><td><b>Set number of times per session</b></td><td>Shows up to N times (1–20, default 2). After that, closing just closes the form.</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="rules rules--bullets">
+        <li><div>A <b>session</b> is one browser tab: the count survives page reloads and moving between pages on the same site, and starts over in a new tab or after the tab is closed.</div></li>
+        <li><div>Each time the exit screen appears counts as one show, whichever button the visitor then picks.</div></li>
+        <li><div>When the limit is reached, closing still sends the <code>partial</code> lead update as usual.</div></li>
+      </ul>
       <h3 id="exit-otp">OTP pending <span class="tag tag--neutral">step-2 OTP only</span></h3>
       <div class="gallery g-exit-otp">
         <figure class="shot"><button class="shot__img" type="button"><img src="images/exit-otp-pending.jpg" width="402" height="546" alt="OTP pending exit screen: You're one step away, just verify your number" loading="lazy" decoding="async"></button><figcaption><b>OTP pending</b>Replaces "Before you go" when closing on the OTP screen.</figcaption></figure>
@@ -561,7 +616,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
             <li><div><b>"You're one step away, just verify your number"</b>, with the phone number and a note that the details won't be submitted if they close.</div></li>
             <li><div>Progress bar: <b>Details filled · OTP pending</b>.</div></li>
             <li><div><b>Verify OTP &amp; Finish</b> goes back to the OTP screen (resend timer still running); <b>No Thanks, Close</b> closes.</div></li>
-            <li><div>Shows <b>even if exit intent is turned off</b>.</div></li>
+            <li><div>Shows <b>even if exit intent is turned off</b>, ignores the "how often" setting and doesn't count towards it.</div></li>
           </ul>
         </div>
       </div>
@@ -580,12 +635,14 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
       <div class="table-wrap"><table>
         <thead><tr><th>Area</th><th>Control</th><th>Options</th></tr></thead>
         <tbody>
-          <tr><td class="area" rowspan="7">Placement</td><td>Banner (inline hero form)</td><td><div class="opts"><span class="opt">On</span><span class="opt">Off</span></div></td></tr>
+          <tr><td class="area" rowspan="8">Placement</td><td>Banner (inline hero form)</td><td><div class="opts"><span class="opt">On</span><span class="opt">Off</span></div></td></tr>
           <tr><td>Banner form image</td><td><div class="opts"><span class="opt">On / Off</span><span class="opt is-new">Upload</span><span class="opt">URL</span></div></td></tr>
           <tr><td><span class="tag tag--desktop">Desktop</span> overlay</td><td><div class="opts"><span class="opt">None</span><span class="opt">Popup</span><span class="opt">Popup + side image</span><span class="opt">Popup + top image</span><span class="opt">Sidebar</span><span class="opt">Sidebar + top image</span></div></td></tr>
           <tr><td><span class="tag tag--mobile">Mobile</span> overlay <span style="color:var(--faint)">(independent)</span></td><td><div class="opts"><span class="opt">None</span><span class="opt">Bottom drawer</span><span class="opt">Bottom drawer + top image</span><span class="opt">Popup</span></div></td></tr>
-          <tr><td>Open overlay</td><td><div class="opts"><span class="opt">On load</span><span class="opt">After N s (3)</span><span class="opt">After N% scroll (40)</span><span class="opt">Only on CTA click</span></div></td></tr>
+          <tr><td>Open overlay automatically</td><td><div class="opts"><span class="opt">On load</span><span class="opt">After N s (3)</span><span class="opt">After N% scroll (40)</span><span class="opt is-new">Leaving the page</span><span class="opt is-new">Inactive N s (20)</span><span class="opt is-new">Key section N s (3)</span><span class="opt is-new">Back from another tab</span><span class="opt is-new">Return visit</span><span class="opt">None = CTA only</span></div></td></tr>
+          <tr><td>Max automatic opens per page</td><td><div class="opts"><span class="opt is-new">1–5 (2)</span></div></td></tr>
           <tr><td>Side / top promo image</td><td><div class="opts"><span class="opt is-new">Upload</span><span class="opt">URL</span></div></td></tr>
+          <tr><td class="area">Intents</td><td>Copy per intent</td><td><div class="opts"><span class="opt is-new">Title</span><span class="opt is-new">Subtitle</span><span class="opt is-new">Button</span><span class="opt is-new">Success message</span><span class="opt is-new">Success button + link</span></div></td></tr>
           <tr><td class="area" rowspan="4">Urgency</td><td>Urgency elements <span style="color:var(--faint)">(up to two)</span></td><td><div class="opts"><span class="opt">Social proof</span><span class="opt">Countdown</span><span class="opt">Seats filled</span><span class="opt is-new">Any two</span><span class="opt">None by default</span></div></td></tr>
           <tr><td>Data source <span style="color:var(--faint)">(per element)</span></td><td><div class="opts"><span class="opt is-new">Manual</span><span class="opt is-new">Real-time (API)</span></div></td></tr>
           <tr><td>Refresh interval</td><td><div class="opts"><span class="opt">Seconds (30), real-time only</span></div></td></tr>
@@ -600,7 +657,8 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
           <tr><td class="area" rowspan="3">Flow</td><td>Verify phone with OTP</td><td><div class="opts"><span class="opt">On (default)</span><span class="opt">Off: fields never locked</span></div></td></tr>
           <tr><td>Collect OTP <span style="color:var(--faint)">(when OTP is on)</span></td><td><div class="opts"><span class="opt">Step 1: with the phone (default)</span><span class="opt is-new">Step 2: after Sign Up</span></div></td></tr>
           <tr><td>Success screen</td><td><div class="opts"><span class="opt">Proceed with application</span><span class="opt">Wait for callback</span></div></td></tr>
-          <tr><td class="area" rowspan="2">Exit intent</td><td>Show when the form is closed</td><td><div class="opts"><span class="opt">On</span><span class="opt">Off</span></div></td></tr>
+          <tr><td class="area" rowspan="3">Exit intent</td><td>Show when the form is closed</td><td><div class="opts"><span class="opt">On</span><span class="opt">Off</span></div></td></tr>
+          <tr><td>How often</td><td><div class="opts"><span class="opt is-new">Every time (default)</span><span class="opt is-new">Once per session</span><span class="opt is-new">Set number of times per session (2)</span></div></td></tr>
           <tr><td>Show progress</td><td><div class="opts"><span class="opt">On</span><span class="opt">Off</span></div></td></tr>
           <tr><td class="area" rowspan="3">Data</td><td>Pre-selected course</td><td><div class="opts"><span class="opt is-new">One course from the list (per landing page)</span><span class="opt">None</span></div></td></tr>
           <tr><td>Qualification &amp; course lists</td><td><div class="opts"><span class="opt">Lists of options</span></div></td></tr>
@@ -669,6 +727,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
           <tr><td><code>referrer</code></td><td>string</td><td><code>"https://www.google.com/"</code></td><td>Previous page</td></tr>
           <tr><td><code>device</code></td><td>enum</td><td><code>desktop</code> <code>mobile</code></td><td>Screen &lt; 760px = mobile</td></tr>
           <tr><td><code>placement</code></td><td>enum</td><td><code>banner</code> <code>overlay</code></td><td>Which form surface fired it</td></tr>
+          <tr><td><code>lead_intent</code></td><td>enum</td><td><div class="opts"><code>default</code><code>brochure</code><code>apply</code><code>fees</code><code>eligibility</code><code>syllabus</code><code>emi</code><code>callback</code><code>leave</code><code>idle</code><code>return</code><code>tab-return</code></div></td><td>What the visitor asked for (see <a href="#intents">Intents</a>)</td></tr>
           <tr><td><code>urgency_types</code></td><td>array of enum</td><td><code>["countdown","seats"]</code> (0–2 of <code>social_proof</code> · <code>countdown</code> · <code>seats</code>)</td><td>Urgency elements shown</td></tr>
           <tr><td><code>urgency_live</code></td><td>array of enum</td><td><code>["seats"]</code></td><td>Elements showing real-time data (a live element that fell back to manual is not listed)</td></tr>
           <tr><td><code>layout</code></td><td>enum</td><td><div class="opts"><code>banner</code><code>popup</code><code>popup-side-image</code><code>popup-top-image</code><code>sidebar</code><code>sidebar-top-image</code><code>bottom-drawer</code><code>bottom-drawer-top-image</code><code>mobile-popup</code></div></td><td>Visual style shown</td></tr>
@@ -680,7 +739,7 @@ dialog.lightbox button { position: fixed; top: 16px; right: 16px; width: 40px; h
       <div class="table-wrap"><table>
         <thead><tr><th>Parameter</th><th>Type</th><th>Allowed values / example</th><th>Used in</th><th>What it is</th></tr></thead>
         <tbody>
-          <tr><td><code>open_trigger</code></td><td>enum</td><td><div class="opts"><code>load</code><code>delay</code><code>scroll</code><code>cta</code></div></td><td>overlay_opened</td><td>Why the overlay opened</td></tr>
+          <tr><td><code>open_trigger</code></td><td>enum</td><td><div class="opts"><code>load</code><code>delay</code><code>scroll</code><code>leave</code><code>idle</code><code>section</code><code>tab-return</code><code>return-visit</code><code>cta</code><code>banner</code></div></td><td>overlay_opened, submitted</td><td>Why the form opened (<code>banner</code> = typed in the inline form)</td></tr>
           <tr><td><code>stage</code></td><td>enum</td><td><div class="opts"><code>form</code><code>exit</code><code>success</code></div></td><td>overlay_closed</td><td>Screen showing when it closed</td></tr>
           <tr><td><code>first_field</code></td><td>enum</td><td><div class="opts"><code>phone</code><code>name</code><code>email</code><code>qualification</code><code>course</code></div></td><td>started</td><td>First field touched</td></tr>
           <tr><td><code>field</code></td><td>enum</td><td>same as above</td><td>locked_field_tapped, field_error</td><td>Field involved</td></tr>
@@ -751,10 +810,11 @@ flowchart LR
 </script>
 <script type="text/plain" id="src-exit">
 flowchart LR
-    A[Overlay form open<br/>not submitted] -->|✕ / click outside / Esc| B[Exit screen]
-    B -->|Continue to Get a Call back| C[Back to the form]
-    C -->|tries to close again| B
-    B -->|No Thanks, Close| D[Overlay closed]
+    A[Overlay form open<br/>not submitted] -->|✕ / click outside / Esc| L{Shows left<br/>this session?}
+    L -->|Yes| B[Exit screen]
+    L -->|No| D[Overlay closed]
+    B -->|Continue to Get a Call back| A
+    B -->|No Thanks, Close| D
 </script>
 
 <script>

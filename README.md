@@ -27,18 +27,21 @@ npm run build      # static build in dist/
 
 Mock backend (`src/lead-form/mockApi.ts`):
 - OTP `1111` is rejected (the "Wrong OTP" screen); any other 4 digits pass.
-- A phone number ending in `2168` (e.g. `8275612168`) is an existing user, so name, email and qualification pre-fill.
+- A phone number ending in `2168` (e.g. `8275612168`) is an existing user, so name, email and qualification pre-fill
+  after the OTP (never before the number is verified).
+- A number ending in `0000` fails to get an OTP; ending in `9999` fails to submit (error states).
 
 ## What's configurable (`LeadFormConfig`)
 
 | Area | Options |
 | --- | --- |
 | Placement | Banner (inline hero form) on/off · Desktop overlay: none, popup, popup + side image, popup + top image, sidebar, sidebar + top image · Mobile overlay: none, bottom drawer, bottom drawer + top image, popup |
-| Trigger | On load · after N seconds · after N% scroll · CTA click only |
+| Trigger | Any of: on load · after N seconds · after N% scroll · leaving the page · inactive N s · reading a key section · back from another tab · return visit (none = CTA only). Capped per page view; skipped while the inline form is in use (except leaving) |
+| Intent | Each CTA (brochure, apply, fees, eligibility, syllabus, EMI, callback) and trigger opens the form with its own title, button and success screen; the lead is sent with `intent` + `trigger` |
 | Urgency | Social-proof pill (count) · countdown to a deadline · seats-filled bar (% and batch) |
 | Trust | UGC / NAAC / No-cost EMI strip (badges are data) |
 | Flow | OTP verification on/off, collected in step 1 (with the phone) or step 2 (after Sign Up) · success screen: "Proceed with application" or "Wait for a callback" |
-| Exit intent | Shown when the visitor closes the form overlay before submitting · show "n of 5 done" progress |
+| Exit intent | Shown when the visitor closes the form overlay before submitting · every time, once, or up to N times per browser session · show "n of 5 done" progress |
 | Brand | Title, subtitle, primary colour |
 
 The banner and overlay share one lead state, so anything typed in one carries over to the other.

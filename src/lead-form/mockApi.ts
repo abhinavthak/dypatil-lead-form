@@ -1,4 +1,4 @@
-import type { LeadApi, LeadData } from './types';
+import type { LeadApi, LeadData, LeadSource } from './types';
 
 // Live urgency mock: numbers drift upward like real traffic would.
 let liveCount = 151;
@@ -11,10 +11,12 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * Mock backend for the prototype. Swap for real endpoints by passing your own `LeadApi`.
  * - OTP `1111` is rejected (matches the "Wrong OTP" screen); any other code passes.
  * - Phone numbers ending in 2168 are treated as an existing lead (matches the "Existing User" screen).
+ * - Phone numbers ending in 0000 fail to get an OTP; ending in 9999 fail to submit (to see the error states).
  */
 export const mockApi: LeadApi = {
   async sendOtp(phone) {
     await wait(500);
+    if (phone.endsWith('0000')) throw new Error('SMS gateway error');
     console.info('[mockApi] OTP sent to', phone);
   },
   async verifyOtp(_phone, code) {
@@ -37,8 +39,9 @@ export const mockApi: LeadApi = {
     }
     return { deadline: liveDeadline };
   },
-  async submitLead(lead: LeadData) {
+  async submitLead(lead: LeadData, source: LeadSource) {
     await wait(800);
-    console.info('[mockApi] lead submitted', lead);
+    if (lead.phone.endsWith('9999')) throw new Error('CRM unavailable');
+    console.info('[mockApi] lead submitted', lead, source);
   },
 };

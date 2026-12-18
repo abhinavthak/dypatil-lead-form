@@ -14,7 +14,58 @@ export type OverlayStyle =
 
 export type OtpStep = 'with-phone' | 'after-form';
 
-export type OverlayTrigger = 'load' | 'delay' | 'scroll' | 'manual';
+/**
+ * What makes the overlay open by itself. Any number can be on; the first to fire opens the form.
+ * - load / delay / scroll: page-level timing.
+ * - leave: the visitor looks like they're leaving (desktop: cursor heads for the tab bar; mobile: fast scroll back up).
+ * - idle: no mouse, key, touch or scroll for N seconds.
+ * - section: a marked section (e.g. fees) stays on screen for N seconds; the section names the intent.
+ * - tab-return: the visitor switches away to another tab and comes back.
+ * - return-visit: second or later browser session on the site.
+ */
+export type AutoTrigger = 'load' | 'delay' | 'scroll' | 'leave' | 'idle' | 'section' | 'tab-return' | 'return-visit';
+
+/** How the overlay opened: one of the auto triggers, or a CTA click. */
+export type OpenTrigger = AutoTrigger | 'cta';
+
+/**
+ * What the visitor wants. Sets the form's copy and the success screen, and is sent with the lead.
+ * Click intents come from page CTAs; the others belong to auto triggers.
+ */
+export type LeadIntent =
+  | 'default'
+  | 'brochure'
+  | 'apply'
+  | 'fees'
+  | 'eligibility'
+  | 'syllabus'
+  | 'emi'
+  | 'callback'
+  | 'leave'
+  | 'idle'
+  | 'return'
+  | 'tab-return';
+
+export interface IntentCopy {
+  title: string;
+  subtitle: string;
+  /** Submit button label. */
+  cta: string;
+  /** Success screen line. `{phone}` is replaced by the visitor's number. */
+  successText: string;
+  /** Success screen button, e.g. the brochure download. Without one, the success variant's default applies. */
+  successCta?: { label: string; url: string };
+}
+
+/** Where the lead came from, sent with it to the CRM. */
+export interface LeadSource {
+  intent: LeadIntent;
+  trigger: OpenTrigger | 'banner';
+  surface: 'banner' | 'overlay';
+}
+
+/** How often the exit screen may show: every close, once per browser session, or up to `maxShows` per session. */
+export type ExitFrequency = 'always' | 'once' | 'limit';
 
 export type UrgencyElement = 'social-proof' | 'countdown' | 'seats';
 export type UrgencySource = 'manual' | 'live';
@@ -58,9 +109,15 @@ export interface LeadFormConfig {
   overlay: {
     desktopStyle: OverlayStyle;
     mobileStyle: OverlayStyle;
-    trigger: OverlayTrigger;
+    /** Auto-open triggers (empty = only on CTA click). */
+    triggers: AutoTrigger[];
     delaySeconds: number;
     scrollPercent: number;
+    idleSeconds: number;
+    /** How long a marked section must stay on screen. */
+    sectionSeconds: number;
+    /** Most automatic opens per page view (CTA clicks are not counted). */
+    maxAutoOpens: number;
     sideImage: string;
     topImage: string;
   };
@@ -99,6 +156,8 @@ export interface LeadFormConfig {
     length: number;
     resendSeconds: number;
   };
+  /** Copy per intent. Missing intents use `default`, which falls back to `brand`. */
+  intents: Partial<Record<LeadIntent, IntentCopy>>;
   consent: { termsUrl: string; privacyUrl: string };
   success: {
     /** `proceed` shows the "Proceed with My Application" CTA, `callback` only promises a call. */
@@ -109,6 +168,9 @@ export interface LeadFormConfig {
   exitIntent: {
     /** Show the "Before you go" screen when someone tries to close the form overlay (✕, outside click, Esc). */
     enabled: boolean;
+    frequency: ExitFrequency;
+    /** Times per browser session, used when `frequency` is 'limit'. */
+    maxShows: number;
     /** Show "1 of 5 done" progress when the visitor has started filling the form. */
     showProgress: boolean;
   };
@@ -127,7 +189,7 @@ export interface LeadApi {
   verifyOtp(phone: string, code: string): Promise<boolean>;
   /** Returns saved details when the phone belongs to an existing lead. */
   lookupLead(phone: string): Promise<Partial<LeadData> | null>;
-  submitLead(lead: LeadData): Promise<void>;
+  submitLead(lead: LeadData, source: LeadSource): Promise<void>;
   /** Real-time urgency data (callbacks today, admission deadline, seats filled). */
   getUrgency(type: UrgencyElement): Promise<UrgencyLive>;
 }

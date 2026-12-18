@@ -1,7 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { LeadExperience, defaultConfig, useLeadOverlay } from '../lead-form';
-import type { Device, LeadFormConfig, OtpStep, OverlayStyle, OverlayTrigger, TrustBadge, TrustStyle, UrgencyElement, UrgencySource } from '../lead-form';
+import { LeadExperience, defaultConfig, endSession, forgetVisitor, resetExitCount, useLeadOverlay } from '../lead-form';
+import type {
+  AutoTrigger,
+  Device,
+  ExitFrequency,
+  IntentCopy,
+  LeadFormConfig,
+  LeadIntent,
+  LeadSource,
+  OtpStep,
+  OverlayStyle,
+  TrustBadge,
+  TrustStyle,
+  UrgencyElement,
+  UrgencySource,
+} from '../lead-form';
 import { DesktopPage, MobilePage } from './Pages';
 import { MAX_URGENCY } from '../lead-form/types';
 import { assets } from '../lead-form/defaults';
@@ -27,6 +41,32 @@ const mobileStyles: [OverlayStyle, string][] = [
   ['mobile-popup', 'Popup'],
 ];
 
+const TRIGGERS: { t: AutoTrigger; label: string; hint: string }[] = [
+  { t: 'load', label: 'On page load', hint: 'Opens straight away.' },
+  { t: 'delay', label: 'After a delay', hint: 'Seconds after landing.' },
+  { t: 'scroll', label: 'After scrolling', hint: 'Share of the page scrolled.' },
+  { t: 'leave', label: 'Leaving the page', hint: 'Desktop: cursor heads for the tab bar. Mobile: fast flick back up.' },
+  { t: 'idle', label: 'Inactive', hint: 'No mouse, key, touch or scroll.' },
+  { t: 'section', label: 'Reading a key section', hint: 'A marked section (here: Fees) stays on screen.' },
+  { t: 'tab-return', label: 'Back from another tab', hint: 'Away 3 s or more, often comparing colleges.' },
+  { t: 'return-visit', label: 'Return visit', hint: 'Second or later session. Restart counts as a new session.' },
+];
+
+const INTENTS: [LeadIntent, string][] = [
+  ['default', 'Default (Open form / auto)'],
+  ['brochure', 'Download Brochure (CTA)'],
+  ['apply', 'Apply Now (CTA)'],
+  ['fees', 'Fee structure (CTA, Fees section)'],
+  ['eligibility', 'Check eligibility (CTA)'],
+  ['syllabus', 'Download syllabus (CTA)'],
+  ['emi', 'EMI plan (CTA)'],
+  ['callback', 'Talk to a counsellor (CTA)'],
+  ['leave', 'Leaving the page (trigger)'],
+  ['idle', 'Inactive (trigger)'],
+  ['tab-return', 'Back from another tab (trigger)'],
+  ['return', 'Return visit (trigger)'],
+];
+
 function loadConfig(): LeadFormConfig {
   try {
     const raw = localStorage.getItem(STORE);
@@ -41,7 +81,16 @@ function loadConfig(): LeadFormConfig {
       saved.banner = { ...defaultConfig.banner, ...saved.banner };
       saved.fields = { ...defaultConfig.fields, ...saved.fields };
       saved.brand = { ...defaultConfig.brand, ...saved.brand };
+      saved.exitIntent = { ...defaultConfig.exitIntent, ...saved.exitIntent };
       saved.otp = { ...defaultConfig.otp, ...saved.otp };
+      // v3: one `trigger` became a list of `triggers`.
+      const old = (saved.overlay as { trigger?: string }).trigger;
+      saved.overlay = { ...defaultConfig.overlay, ...saved.overlay };
+      if (old && !Array.isArray((saved.overlay as Partial<LeadFormConfig['overlay']>).triggers ?? null)) {
+        saved.overlay.triggers = old === 'manual' ? [] : [old as AutoTrigger];
+      }
+      if (!Array.isArray(saved.overlay.triggers)) saved.overlay.triggers = defaultConfig.overlay.triggers;
+      saved.intents = { ...defaultConfig.intents, ...saved.intents };
       return { ...defaultConfig, ...saved };
     }
   } catch {
@@ -79,6 +128,8 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const [heroDesktop, setHeroDesktop] = useState<string | undefined>();
   const [heroMobile, setHeroMobile] = useState<string | undefined>();
+  const [openAs, setOpenAs] = useState<LeadIntent>('default');
+  const [lastLead, setLastLead] = useState<LeadSource | null>(null);
 
   useEffect(() => {
     try {
@@ -126,7 +177,14 @@ export default function App() {
     setTimeout(() => el?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true }), 400);
   };
 
-  const restart = () => setRunId((n) => n + 1);
+  // Restart = the same visitor in a new session: the exit screen's per-session count starts over and the
+  // next load counts as a return visit.
+  const restart = () => {
+    resetExitCount();
+    endSession();
+    setLastLead(null);
+    setRunId((n) => n + 1);
+  };
 
   return (
     <div className="pg">
@@ -143,7 +201,14 @@ export default function App() {
           ))}
         </div>
         <div className="pg-actions">
-          <button onClick={() => ctlRef.current?.openForm()}>Open form</button>
+          <select className="pg-openas" value={openAs} onChange={(e) => setOpenAs(e.target.value as LeadIntent)} aria-label="Open the form with intent">
+            {INTENTS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <button onClick={() => ctlRef.current?.openForm(openAs)}>Open form</button>
           <button onClick={restart}>Restart</button>
         </div>
       </header>
@@ -183,23 +248,11 @@ export default function App() {
                   setDevice('mobile');
                 }}
               />
-              <Select<OverlayTrigger>
-                label="Open overlay"
-                value={config.overlay.trigger}
-                options={[
-                  ['load', 'On page load'],
-                  ['delay', 'After a delay'],
-                  ['scroll', 'After scrolling'],
-                  ['manual', 'Only on CTA click'],
-                ]}
-                onChange={(v) => set('overlay.trigger', v)}
-              />
-              {config.overlay.trigger === 'delay' && (
-                <Num label="Delay (seconds)" value={config.overlay.delaySeconds} min={0} max={120} onChange={(v) => set('overlay.delaySeconds', v)} />
-              )}
-              {config.overlay.trigger === 'scroll' && (
-                <Num label="Scroll depth (%)" value={config.overlay.scrollPercent} min={1} max={100} onChange={(v) => set('overlay.scrollPercent', v)} />
-              )}
+              <TriggerEditor config={config} set={set} />
+            </Section>
+
+            <Section title="Intents">
+              <IntentEditor config={config} set={set} />
             </Section>
 
             <Section title="Urgency & trust">
@@ -270,9 +323,27 @@ export default function App() {
             <Section title="Exit intent">
               <Toggle label="Show when the form is closed" checked={config.exitIntent.enabled} onChange={(v) => set('exitIntent.enabled', v)} />
               {config.exitIntent.enabled && (
+                <Select<ExitFrequency>
+                  label="How often"
+                  value={config.exitIntent.frequency}
+                  options={[
+                    ['always', 'Every time'],
+                    ['once', 'Once per session'],
+                    ['limit', 'Set number of times per session'],
+                  ]}
+                  onChange={(v) => set('exitIntent.frequency', v)}
+                />
+              )}
+              {config.exitIntent.enabled && config.exitIntent.frequency === 'limit' && (
+                <Num label="Times per session" value={config.exitIntent.maxShows} min={1} max={20} onChange={(v) => set('exitIntent.maxShows', v)} />
+              )}
+              {config.exitIntent.enabled && (
                 <Toggle label="Show form progress" checked={config.exitIntent.showProgress} onChange={(v) => set('exitIntent.showProgress', v)} />
               )}
               <p className="pg-small">Appears when someone closes the form overlay (✕, outside click or Esc) before submitting.</p>
+              {config.exitIntent.enabled && config.exitIntent.frequency !== 'always' && (
+                <p className="pg-small">A session is one browser tab and survives a page reload. Press Restart to reset the count.</p>
+              )}
             </Section>
 
             <Section title="Images">
@@ -331,11 +402,22 @@ export default function App() {
               />
             </Section>
 
+            {lastLead && (
+              <div className="pg-note pg-note--lead">
+                <b>Last lead sent to CRM</b>
+                <span>
+                  Intent <code>{lastLead.intent}</code> · trigger <code>{lastLead.trigger}</code> · from <code>{lastLead.surface}</code>
+                </span>
+              </div>
+            )}
             <div className="pg-note">
               <b>Mock data</b>
               <span>OTP <code>1111</code> is rejected; any other code works.</span>
               <span>
-                Phone ending in <code>2168</code> (e.g. 8275612168) is an existing user, so their details get pre-filled.
+                Phone ending in <code>2168</code> (e.g. 8275612168) is an existing user, so their details get pre-filled after OTP.
+              </span>
+              <span>
+                Ending in <code>0000</code>: OTP fails to send. Ending in <code>9999</code>: submit fails.
               </span>
             </div>
             <div className="pg-panel__foot">
@@ -352,6 +434,7 @@ export default function App() {
               <button
                 onClick={() => {
                   setConfig(defaultConfig);
+                  forgetVisitor();
                   restart();
                 }}
               >
@@ -364,7 +447,14 @@ export default function App() {
         <div className="pg-stage" ref={stageRef}>
           <div className="pg-frame-holder" style={{ width: frameW * scale, height: frameH * scale }}>
             <div className={`pg-frame pg-frame--${device}`} style={{ width: frameW, height: frameH, transform: `scale(${scale})` }}>
-              <LeadExperience key={`${device}-${runId}`} config={config} device={device} scrollRoot={scrollRoot} onFocusBanner={focusBanner}>
+              <LeadExperience
+                key={`${device}-${runId}`}
+                config={config}
+                device={device}
+                scrollRoot={scrollRoot}
+                onFocusBanner={focusBanner}
+                onSubmitted={(_lead, source) => setLastLead(source)}
+              >
                 <CtlBridge
                   onCtl={(c) => {
                     ctlRef.current = c;
@@ -396,6 +486,73 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     </section>
   );
 }
+function TriggerEditor({ config, set }: { config: LeadFormConfig; set(path: string, value: unknown): void }) {
+  const o = config.overlay;
+  const toggle = (t: AutoTrigger, on: boolean) => set('overlay.triggers', on ? [...o.triggers, t] : o.triggers.filter((x) => x !== t));
+  return (
+    <div className="pg-field">
+      <span>Open overlay automatically when</span>
+      <div className="pg-badges">
+        {TRIGGERS.map(({ t, label, hint }) => {
+          const on = o.triggers.includes(t);
+          return (
+            <div key={t} className="pg-badge">
+              <label className="pg-check" title={hint}>
+                <input type="checkbox" checked={on} onChange={(e) => toggle(t, e.target.checked)} />
+                <span>{label}</span>
+              </label>
+              {on && <p className="pg-small">{hint}</p>}
+              {on && t === 'delay' && <Num label="Delay (seconds)" value={o.delaySeconds} min={0} max={120} onChange={(v) => set('overlay.delaySeconds', v)} />}
+              {on && t === 'scroll' && <Num label="Scroll depth (%)" value={o.scrollPercent} min={1} max={100} onChange={(v) => set('overlay.scrollPercent', v)} />}
+              {on && t === 'idle' && <Num label="Inactive for (seconds)" value={o.idleSeconds} min={5} max={300} onChange={(v) => set('overlay.idleSeconds', v)} />}
+              {on && t === 'section' && <Num label="On screen for (seconds)" value={o.sectionSeconds} min={1} max={30} onChange={(v) => set('overlay.sectionSeconds', v)} />}
+            </div>
+          );
+        })}
+      </div>
+      {o.triggers.length === 0 ? (
+        <p className="pg-small">None selected: the overlay only opens from a CTA click.</p>
+      ) : (
+        <>
+          <Num label="Max automatic opens per page" value={o.maxAutoOpens} min={1} max={5} onChange={(v) => set('overlay.maxAutoOpens', v)} />
+          <p className="pg-small">
+            The first trigger to fire opens the form; each fires at most once. Never while the form is open or after it's submitted.
+            {config.banner.enabled && " Skipped if the visitor is using the inline form (leaving the page still opens it, with their progress)."}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function IntentEditor({ config, set }: { config: LeadFormConfig; set(path: string, value: unknown): void }) {
+  const [which, setWhich] = useState<LeadIntent>('brochure');
+  const copy: IntentCopy = config.intents[which] ?? {
+    title: config.brand.title,
+    subtitle: config.brand.subtitle,
+    cta: config.brand.ctaText,
+    successText: '',
+  };
+  const put = (patch: Partial<IntentCopy>) => set(`intents.${which}`, { ...copy, ...patch });
+  return (
+    <>
+      <Select<LeadIntent> label="Edit copy for" value={which} options={INTENTS} onChange={setWhich} />
+      {which === 'default' && !config.intents.default && <p className="pg-small">Uses the Brand title, subtitle and CTA until you edit it here.</p>}
+      <Text label="Title" value={copy.title} onChange={(v) => put({ title: v })} />
+      <Text label="Subtitle" value={copy.subtitle} onChange={(v) => put({ subtitle: v })} />
+      <Text label="Button" value={copy.cta} onChange={(v) => put({ cta: v })} />
+      <Text label="Success message ({phone} = their number)" value={copy.successText} onChange={(v) => put({ successText: v })} />
+      <Text
+        label="Success button (empty = default)"
+        value={copy.successCta?.label ?? ''}
+        onChange={(v) => put({ successCta: v ? { label: v, url: copy.successCta?.url ?? '#' } : undefined })}
+      />
+      {copy.successCta && <Text label="Success button link" value={copy.successCta.url} onChange={(v) => put({ successCta: { label: copy.successCta!.label, url: v } })} />}
+      <p className="pg-small">Every lead is sent with its intent and trigger, so the CRM and counsellors know what the visitor asked for.</p>
+    </>
+  );
+}
+
 const URGENCY: { type: UrgencyElement; key: 'socialProof' | 'countdown' | 'seats'; label: string }[] = [
   { type: 'social-proof', key: 'socialProof', label: 'Social proof (callbacks today)' },
   { type: 'countdown', key: 'countdown', label: 'Countdown to deadline' },

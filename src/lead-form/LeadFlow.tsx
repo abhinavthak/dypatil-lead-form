@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Device, LeadApi, LeadData, LeadFormConfig } from './types';
+import type { Device, LeadApi, LeadData, LeadFormConfig, LeadSource } from './types';
 
 export type Field = keyof LeadData;
 export type PhoneStatus = 'editing' | 'sending' | 'otp' | 'verifying' | 'verified';
@@ -38,6 +38,11 @@ interface LeadFlowValue {
   otpAfterForm: boolean;
   /** Step 2 is showing: the OTP screen after Sign Up. */
   onOtpStep: boolean;
+  /** A request to the backend failed (send OTP, verify OTP, submit). Shown until the next attempt. */
+  apiError: string | null;
+  /** Where this lead is coming from (intent + trigger). The last surface the visitor used wins. */
+  source: LeadSource;
+  setSource(source: LeadSource): void;
   setValue(field: Field, value: string): void;
   blur(field: Field): void;
   setOtp(code: string): void;
@@ -77,7 +82,7 @@ export function LeadFlowProvider({
   config: LeadFormConfig;
   device: Device;
   api: LeadApi;
-  onSubmitted?: (lead: LeadData) => void;
+  onSubmitted?: (lead: LeadData, source: LeadSource) => void;
   children: ReactNode;
 }) {
   const [values, setValues] = useState<LeadData>(() => initialValues(config));
@@ -90,6 +95,13 @@ export function LeadFlowProvider({
   const [now, setNow] = useState(Date.now());
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [source, setSourceState] = useState<LeadSource>({ intent: 'default', trigger: 'banner', surface: 'banner' });
+  const sourceRef = useRef(source);
+  const setSource = useCallback((s: LeadSource) => {
+    sourceRef.current = s;
+    setSourceState(s);
+  }, []);
   const phoneRef = useRef('');
   /** Bumped on every send / edit so a late OTP response can't reopen a step the visitor left. */
   const otpReq = useRef(0);
@@ -138,7 +150,15 @@ export function LeadFlowProvider({
       setPhoneStatus('sending');
       setOtpState('');
       setOtpError(false);
-      await api.sendOtp(phone);
+      setApiError(null);
+      try {
+        await api.sendOtp(phone);
+      } catch {
+        if (otpReq.current !== req) return;
+        setPhoneStatus('editing');
+        setApiError("We couldn't send the OTP. Check the number and try again.");
+        return;
+      }
       if (phoneRef.current !== phone || otpReq.current !== req) return; // number edited / went back meanwhile
       setResendAt(Date.now() + config.otp.resendSeconds * 1000);
       setNow(Date.now());
@@ -149,7 +169,7 @@ export function LeadFlowProvider({
 
   const prefillExisting = useCallback(
     async (phone: string) => {
-      const found = await api.lookupLead(phone);
+      const found = await api.lookupLead(phone).catch(() => null);
       if (!found || phoneRef.current !== phone) return;
       const filled: Partial<Record<Field, boolean>> = {};
       setValues((v) => {
@@ -174,16 +194,16 @@ export function LeadFlowProvider({
         value = raw.replace(/\D/g, '').slice(0, 10);
         phoneRef.current = value;
         setTouched((t) => ({ ...t, phone: value.length === 10 ? true : t.phone }));
-        if (value.length === 10 && validators.phone(value) === null) {
-          if (otpInline) startOtp(value);
-          else prefillExisting(value);
-        }
+        setApiError(null);
+        // Saved details are only filled in after the number is verified (step-1 OTP). Without that check anyone
+        // could type a number and see its owner's name and email.
+        if (value.length === 10 && validators.phone(value) === null && otpInline) startOtp(value);
       }
       if (field === 'course') courseTouched.current = true;
       setAutofilled((a) => (a[field] ? { ...a, [field]: false } : a));
       setValues((v) => ({ ...v, [field]: value }));
     },
-    [otpInline, startOtp, prefillExisting],
+    [otpInline, startOtp],
   );
 
   // Leaving an empty field shows nothing (the grey Sign Up already says the form is incomplete);
@@ -199,10 +219,17 @@ export function LeadFlowProvider({
   const finish = useCallback(
     async (lead: LeadData) => {
       setSubmitting(true);
-      await api.submitLead(lead);
+      setApiError(null);
+      try {
+        await api.submitLead(lead, sourceRef.current);
+      } catch {
+        setSubmitting(false);
+        setApiError("We couldn't send your details. Please try again.");
+        return;
+      }
       setSubmitting(false);
       setSubmitted(true);
-      onSubmitted?.(lead);
+      onSubmitted?.(lead, sourceRef.current);
     },
     [api, onSubmitted],
   );
@@ -212,10 +239,19 @@ export function LeadFlowProvider({
       const clean = code.replace(/\D/g, '').slice(0, config.otp.length);
       setOtpState(clean);
       setOtpError(false);
+      setApiError(null);
       if (clean.length !== config.otp.length) return;
       const phone = phoneRef.current;
       setPhoneStatus('verifying');
-      const ok = await api.verifyOtp(phone, clean);
+      let ok: boolean;
+      try {
+        ok = await api.verifyOtp(phone, clean);
+      } catch {
+        if (phoneRef.current !== phone) return;
+        setPhoneStatus('otp');
+        setApiError("We couldn't check the OTP. Please try again.");
+        return;
+      }
       if (phoneRef.current !== phone) return;
       if (ok) {
         setPhoneStatus('verified');
@@ -240,7 +276,7 @@ export function LeadFlowProvider({
 
   const submit = useCallback(async () => {
     setTouched({ phone: true, name: true, email: true, qualification: true, course: true });
-    if (!canSubmit) return;
+    if (!canSubmit || phoneStatus === 'sending') return; // a second click while the OTP is going out does nothing
     // Step 2: verify the number before the lead goes out.
     if (otpAfterForm && phoneStatus !== 'verified') {
       await startOtp(values.phone);
@@ -258,6 +294,7 @@ export function LeadFlowProvider({
     setPhoneStatus('editing');
     setOtpState('');
     setOtpError(false);
+    setApiError(null);
     setSubmitted(false);
   }, [config]);
 
@@ -279,6 +316,9 @@ export function LeadFlowProvider({
     progress,
     otpAfterForm,
     onOtpStep,
+    apiError,
+    source,
+    setSource,
     setValue,
     blur,
     setOtp,

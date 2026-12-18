@@ -1,6 +1,6 @@
 # PRD: Configurable Lead Form
 
-**Owner:** Abhinav Thakur · **Updated:** 29 Nov 2026 · **Status:** Prototype ready for review<br>
+**Owner:** Abhinav Thakur · **Updated:** 15 Dec 2026 · **Status:** Prototype ready for review<br>
 **Live prototype:** https://abhinavthak.github.io/dypatil-lead-form/ · **Code:** this repo<br>
 **Web version:** https://abhinavthak.github.io/dypatil-lead-form/prd/<br>
 **Jira:** [DEG-10697](https://upgrad-jira.atlassian.net/browse/DEG-10697)<br>
@@ -63,8 +63,12 @@ The banner form can show an **optional promo image across its top**, uploaded by
 **Rules for both**
 
 - Promo images show only on the form; success and exit screens are plain cards (no image).
-- Overlay opens per the configured trigger (on load, after a delay, after a scroll depth, or only on CTA click),
-  and **Download Brochure** / **Apply Now** buttons on the page always open it.
+- Overlay opens per the configured **triggers**, and every CTA on the page (Download Brochure, Apply Now, View Fees …)
+  always opens it with that CTA's **intent**. See [Intents and triggers](#intents-and-triggers).
+- **No automatic popup while the inline form is in use.** If the visitor's cursor is in a banner form field, or they
+  have typed anything, an automatic trigger is skipped. A pre-selected course doesn't count as typing. The one
+  exception is **leaving the page**: it still opens the overlay, carrying over what they typed. The page's buttons
+  always open the overlay.
 
 ---
 
@@ -154,7 +158,9 @@ flowchart LR
 - The card **keeps the same size** on both steps (the OTP screen takes the details step's space), so the overlay never jumps.
 - **Back** / **Change** return to the details with everything still filled in. Changing the number means a new OTP on the next Sign Up.
 - The code is checked as soon as all 4 digits are entered; **Verify & {CTA text}** retries the same code.
-- Existing leads: the lookup runs as soon as a valid number is typed, so known details are pre-filled before the OTP (same as OTP off).
+- Existing leads: **no pre-fill** in step-2 mode or with OTP off. Showing saved details before the number is verified
+  would let anyone type a number and see its owner's name and email. The CRM still matches the lead by phone on submit and
+  updates it instead of creating a duplicate.
 - Closing the overlay on the OTP screen shows the **OTP pending** exit screen (see [Exit intent](#4-exit-intent)).
 
 ### Lead capture: when details are sent to the CRM
@@ -202,27 +208,90 @@ config or **real-time** data from an API, chosen separately (e.g. countdown manu
 - If the API fails or is slow, the form shows the **manual values as a fallback**, so a real-time element still needs them.
 - The countdown ticks every second either way; real-time only changes where the deadline comes from.
 
+### Intents and triggers
+
+Every form open has a **trigger** (why it opened) and an **intent** (what the visitor wants). The intent sets the
+form's **title, subtitle and button**, the **success screen** (message and button, e.g. the brochure download), and is
+**sent with the lead**, so counsellors know whether someone asked for fees or a brochure before they call.
+
+**Click intents (page CTAs, always on)**
+
+| Intent | CTA on the page | Form title / button | Success screen gives |
+| --- | --- | --- | --- |
+| `default` | Header "Open form", automatic opens | Brand title / Sign Up | Proceed or callback (Success setting) |
+| `brochure` | Download Brochure | Download the Brochure / Get Brochure | **Download Brochure (PDF)** |
+| `apply` | Apply Now | Start Your Application / Start Application | **Continue Application** |
+| `fees` | View Full Fee Structure | See the Full Fee Structure / View Fees | **View Fee Structure** |
+| `eligibility` | Check Eligibility | Check Your Eligibility / Check Eligibility | Counsellor confirms eligibility and documents |
+| `syllabus` | Download Syllabus | Get the Detailed Syllabus / Get Syllabus | **Download Syllabus (PDF)** |
+| `emi` | Calculate My EMI | Plan Your No-cost EMI / Get My EMI Plan | Counsellor calls with EMI options |
+| `callback` | Talk to a Counsellor (sticky button) | Talk to a Counsellor / Request a Call Back | Call within 30 min (10 am to 7 pm) |
+
+**Automatic triggers (configurable, any combination)**
+
+| Trigger | Fires when | Opens with intent |
+| --- | --- | --- |
+| On page load | Immediately | `default` |
+| After a delay | N seconds after landing (3) | `default` |
+| After scrolling | N% of the page scrolled (40) | `default` |
+| **Leaving the page** | Desktop: the cursor leaves through the top edge (towards tabs / close). Mobile: a fast flick back up the page after reading at least a screen. Ignored in the first 4 seconds. | `leave` ("Leaving Already? Take the brochure with you") |
+| **Inactive** | No mouse, key, touch or scroll for N seconds (20) | `idle` ("Need Help Deciding?") |
+| **Reading a key section** | A section marked `data-lead-intent` (e.g. Fees) stays at least half on screen for N seconds (3) | The section's intent, e.g. `fees` |
+| **Back from another tab** | The visitor switches tabs for 3 s or more and comes back (often comparing colleges) | `tab-return` ("Comparing Programs?") |
+| **Return visit** | Second or later browser session on the site, 1.5 s after landing | `return` ("Welcome Back") |
+
+**Rules**
+
+- The first trigger to fire opens the form. Each trigger fires **at most once per page view**, and automatic opens are
+  capped per page view (**Max automatic opens**, default 2). CTA clicks are never capped.
+- Never while the form is already open or after the lead is submitted.
+- Closing a form opened by **Leaving the page** closes it directly: no "Before you go" screen on top (that would ask
+  twice). The OTP-pending exit screen still shows in step-2 OTP mode.
+- **Banner only (no overlay):** a CTA scrolls to the banner form, which takes the CTA's title and success screen.
+- Copy for every intent is editable. An intent with no copy uses `default`, which falls back to the Brand title,
+  subtitle and CTA text.
+- Every lead carries `lead_intent`, `open_trigger` and `placement` (see [Tracking](#6-tracking-events)). If the
+  visitor switches from the overlay to the banner, the banner's source wins.
+
+**More intents worth adding later:** compare programs, scholarship check, webinar or live demo booking, campus or
+centre visit, sample certificate, placement report, WhatsApp chat, and "notify me when the next batch opens" (a
+deadline that has passed).
+
 ---
 
 ## 4. Exit intent
 
-Shown **only when someone tries to close the form overlay** before submitting (✕, clicking outside, or Esc). It shows
-**every time** they try to close (not just once). It appears inside the popup / sidebar / drawer, replacing the form.
+Shown **only when someone tries to close the form overlay** before submitting (✕, clicking outside, or Esc).
+**How often it shows is configurable** (see below). It appears inside the popup / sidebar / drawer, replacing the form.
 
 The inline banner form has **no close button**, so it never shows exit intent. Nothing else triggers it: no
 cursor-leave detection, no back-button or tab tracking.
 
 ```mermaid
 flowchart LR
-    A[Overlay form open<br/>not submitted] -->|✕ / click outside / Esc| B[Exit screen]
-    B -->|Continue to Get a Call back| C[Back to the form]
-    C -->|tries to close again| B
-    B -->|No Thanks, Close| D[Overlay closed]
+    A[Overlay form open<br/>not submitted] -->|✕ / click outside / Esc| L{Shows left<br/>this session?}
+    L -->|Yes| B[Exit screen]
+    L -->|No| D[Overlay closed]
+    B -->|Continue to Get a Call back| A
+    B -->|No Thanks, Close| D
 ```
 
 | Desktop | Mobile |
 | --- | --- |
 | <img src="images/exit-intent.png" width="420"> | <img src="images/mobile-exit-intent.png" width="170"> |
+
+### How often it shows (configurable)
+
+| Setting | What happens |
+| --- | --- |
+| **Every time** (default) | Shows on every attempt to close. |
+| **Once per session** | Shows on the first attempt only. After that, closing just closes the form. |
+| **Set number of times per session** | Shows up to N times (1–20, default 2). After that, closing just closes the form. |
+
+- A **session** is one browser tab: the count survives page reloads and moving between pages on the same site, and starts
+  over in a new tab or after the tab is closed.
+- Each time the exit screen appears counts as one show, whichever button the visitor then picks.
+- When the limit is reached, closing still sends the `partial` lead update as usual.
 
 ### OTP pending (step-2 OTP only)
 
@@ -232,7 +301,8 @@ flowchart LR
 | "You're one step away, just verify your number". Shows the number, a **Details filled · OTP pending** bar, and **Verify OTP & Finish**, which goes back to the OTP screen (resend timer still running). |
 
 When OTP is collected in step 2 and the visitor closes on the OTP screen, every detail is filled and only the code is
-missing, so this version replaces the "Before you go" screen. It shows **even if exit intent is turned off**.
+missing, so this version replaces the "Before you go" screen. It shows **even if exit intent is turned off**,
+ignores the "how often" setting and doesn't count towards it.
 
 **Rules**
 
@@ -253,7 +323,9 @@ Everything below is set per page through one config object (exportable from the 
 | | Banner form image | On / Off · **upload** an image (or URL) |
 | | **Desktop** overlay | None · Popup · Popup + side image · Popup + top image · Sidebar · Sidebar + top image |
 | | **Mobile** overlay (set independently) | None · Bottom drawer · Bottom drawer + top image · Popup |
-| | Open overlay | On load · After N seconds (3) · After N% scroll (40) · Only on CTA click |
+| | Open overlay automatically | Any of: On load · After N seconds (3) · After N% scroll (40) · Leaving the page · Inactive N s (20) · Reading a key section N s (3) · Back from another tab · Return visit. **None** = CTA clicks only. Default: delay + leaving |
+| | Max automatic opens per page | 1–5 (2) |
+| **Intents** | Copy per intent | Title · subtitle · button · success message (`{phone}`) · success button label + link, for each of the 12 intents |
 | | Side / top promo image | **Upload** an image (or set an image URL) |
 | **Urgency** | Urgency elements (**up to two**) | Any two of: Social proof · Countdown · Seats filled · **none selected by default** |
 | | Data source, **per element** | **Manual** · **Real-time** (API) |
@@ -270,6 +342,7 @@ Everything below is set per page through one config object (exportable from the 
 | | Collect OTP (when OTP is on) | **Step 1: with the phone** (default) · **Step 2: after Sign Up** |
 | | Success screen | Proceed with application · Wait for callback |
 | **Exit intent** | Show when the form is closed | On / Off |
+| | How often | **Every time** (default) · Once per session · Set number of times per session (2) |
 | | Show progress | On / Off |
 | **Data** | Pre-selected course | One course from the list (per landing page) · None |
 | | Qualification & course lists | Lists of options |
@@ -326,6 +399,7 @@ Every event is pushed to the analytics layer (GTM `dataLayer` → GA4 / Mixpanel
 | `referrer` | string | `"https://www.google.com/"` | Previous page |
 | `device` | enum | `desktop` · `mobile` | Screen < 760px = mobile |
 | `placement` | enum | `banner` · `overlay` | Which form surface fired it |
+| `lead_intent` | enum | `default` · `brochure` · `apply` · `fees` · `eligibility` · `syllabus` · `emi` · `callback` · `leave` · `idle` · `return` · `tab-return` | What the visitor asked for (see [Intents](#intents-and-triggers)) |
 | `urgency_types` | array of enum | `["countdown","seats"]` (0–2 of `social_proof` · `countdown` · `seats`) | Urgency elements shown |
 | `urgency_live` | array of enum | `["seats"]` | Elements showing real-time data (a live element that fell back to manual is not listed) |
 | `layout` | enum | `popup` · `popup-side-image` · `popup-top-image` · `sidebar` · `sidebar-top-image` · `bottom-drawer` · `bottom-drawer-top-image` · `mobile-popup` · `banner` | Visual style shown |
@@ -335,7 +409,7 @@ Every event is pushed to the analytics layer (GTM `dataLayer` → GA4 / Mixpanel
 
 | Parameter | Type | Allowed values / example | Used in | What it is |
 | --- | --- | --- | --- | --- |
-| `open_trigger` | enum | `load` · `delay` · `scroll` · `cta` | overlay_opened | Why the overlay opened |
+| `open_trigger` | enum | `load` · `delay` · `scroll` · `leave` · `idle` · `section` · `tab-return` · `return-visit` · `cta` · `banner` | overlay_opened, submitted | Why the form opened (`banner` = typed in the inline form) |
 | `stage` | enum | `form` · `exit` · `success` | overlay_closed | Screen showing when it closed |
 | `first_field` | enum | `phone` · `name` · `email` · `qualification` · `course` | started | First field touched |
 | `field` | enum | same as above | locked_field_tapped, field_error | Field involved |

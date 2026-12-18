@@ -5,8 +5,11 @@ import { FormPanel } from './FormCard';
 import { SuccessPanel } from './SuccessPanel';
 import { ExitPanel } from './ExitPanel';
 import { CloseX } from './icons';
+import { bumpExitCount, getExitCount } from './exitCount';
+import { IntentCtx } from './intent';
+import { countVisit } from './visits';
 import { mockApi } from './mockApi';
-import type { Device, LeadApi, LeadData, LeadFormConfig, OverlayStyle } from './types';
+import type { AutoTrigger, Device, LeadApi, LeadData, LeadFormConfig, LeadIntent, LeadSource, OpenTrigger, OverlayStyle } from './types';
 
 type View = 'form' | 'exit';
 
@@ -19,11 +22,25 @@ const themeVars = (c: LeadFormConfig) => {
   } as CSSProperties;
 };
 
+/** May the "Before you go" screen show on this close, given the configured frequency? */
+const exitAllowed = ({ enabled, frequency, maxShows }: LeadFormConfig['exitIntent']) => {
+  if (!enabled) return false;
+  if (frequency === 'once') return getExitCount() < 1;
+  if (frequency === 'limit') return getExitCount() < maxShows;
+  return true;
+};
+
+/** True while the cursor is in one of the inline (banner) form's fields. */
+const inBannerField = () => !!document.activeElement?.matches('.lf-card--banner input, .lf-card--banner select');
+
 interface OverlayCtl {
   open: boolean;
   view: View;
   style: OverlayStyle;
-  openForm(): void;
+  intent: LeadIntent;
+  trigger: OpenTrigger;
+  /** Open the form for a page CTA, with that CTA's intent (e.g. 'brochure'). */
+  openForm(intent?: LeadIntent): void;
 }
 
 const OverlayCtx = createContext<OverlayCtl | null>(null);
@@ -39,7 +56,7 @@ export interface LeadExperienceProps {
   api?: LeadApi;
   /** Element that scrolls the page. Defaults to the window. */
   scrollRoot?: HTMLElement | null;
-  onSubmitted?(lead: LeadData): void;
+  onSubmitted?(lead: LeadData, source: LeadSource): void;
   /** Called when the visitor chooses "Continue" from exit intent and there is no overlay form. */
   onFocusBanner?(): void;
   children?: ReactNode;
@@ -47,8 +64,9 @@ export interface LeadExperienceProps {
 
 /**
  * Wraps a page: provides the shared lead state, renders the configured overlay,
- * and wires the auto-open trigger and exit-intent detection.
+ * and wires the auto-open triggers and exit-intent detection.
  * Place <BannerForm /> anywhere inside for the inline (hero banner) form.
+ * Mark a section with `data-lead-intent="fees"` to use the `section` trigger on it.
  */
 export function LeadExperience(props: LeadExperienceProps) {
   return (
@@ -58,30 +76,64 @@ export function LeadExperience(props: LeadExperienceProps) {
   );
 }
 
+/** Intent each auto trigger opens the form with ('section' takes it from the section). */
+const triggerIntent: Record<Exclude<AutoTrigger, 'section'>, LeadIntent> = {
+  load: 'default',
+  delay: 'default',
+  scroll: 'default',
+  leave: 'leave',
+  idle: 'idle',
+  'tab-return': 'tab-return',
+  'return-visit': 'return',
+};
+
 function Controller({ config, device, scrollRoot, onFocusBanner, children }: LeadExperienceProps) {
   const flow = useLeadFlow();
   const configured = device === 'desktop' ? config.overlay.desktopStyle : config.overlay.mobileStyle;
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>('form');
-  const autoOpened = useRef(false);
+  const [intent, setIntent] = useState<LeadIntent>('default');
+  const [trigger, setTrigger] = useState<OpenTrigger>('cta');
 
   // When there is no overlay form, exit intent still needs a container.
   const style: OverlayStyle = configured !== 'none' ? configured : device === 'desktop' ? 'popup' : 'mobile-popup';
   const hasOverlayForm = configured !== 'none';
 
-  const openForm = useCallback(() => {
-    if (!hasOverlayForm) return onFocusBanner?.();
-    setView('form');
-    setOpen(true);
-  }, [hasOverlayForm, onFocusBanner]);
+  const { setSource } = flow;
+  const show = useCallback(
+    (nextIntent: LeadIntent, how: OpenTrigger) => {
+      setIntent(nextIntent);
+      setTrigger(how);
+      setSource({ intent: nextIntent, trigger: how, surface: 'overlay' });
+      setView('form');
+      setOpen(true);
+    },
+    [setSource],
+  );
+
+  const openForm = useCallback(
+    (nextIntent: LeadIntent = 'default') => {
+      if (!hasOverlayForm) {
+        // Banner only: the banner takes this CTA's intent (its title and success screen follow it).
+        setSource({ intent: nextIntent, trigger: 'cta', surface: 'banner' });
+        return onFocusBanner?.();
+      }
+      show(nextIntent, 'cta');
+    },
+    [hasOverlayForm, onFocusBanner, setSource, show],
+  );
 
   const requestClose = () => {
     if (view === 'exit' && !flow.submitted) return; // only "No Thanks, Close" or "Continue" leave the exit screen
-    // Exit intent: closing the form before submitting shows the "Before you go" screen (every time).
-    // Closing on the step-2 OTP screen always shows it: the lead is filled in and only needs the code.
-    if (view === 'form' && !flow.submitted && (config.exitIntent.enabled || flow.onOtpStep)) {
-      setView('exit');
-      return;
+    if (view === 'form' && !flow.submitted) {
+      // Closing on the step-2 OTP screen always shows the OTP-pending version: the lead is filled in and only
+      // needs the code. It ignores the frequency setting and doesn't use up a show.
+      if (flow.onOtpStep) return setView('exit');
+      // The leave-intent form already was the "before you go" moment: don't ask twice.
+      if (trigger !== 'leave' && exitAllowed(config.exitIntent)) {
+        bumpExitCount();
+        return setView('exit');
+      }
     }
     setOpen(false);
   };
@@ -94,64 +146,198 @@ function Controller({ config, device, scrollRoot, onFocusBanner, children }: Lea
     onFocusBanner?.();
   };
 
-  // Reset the auto-open guard whenever the configuration changes (playground).
+  // Long-lived listeners read the latest state through refs.
+  const openRef = useRef(open);
+  openRef.current = open;
+  const submittedRef = useRef(flow.submitted);
+  submittedRef.current = flow.submitted;
+  // Has the visitor typed anything yet? (A pre-selected course doesn't count.)
+  const { phone, name, email, qualification } = flow.values;
+  const started = useRef(false);
+  started.current = !!(phone || name || email || qualification);
+
+  /** Auto opens this page view, and which triggers have fired (each fires at most once). */
+  const autoOpens = useRef(0);
+  const fired = useRef(new Set<AutoTrigger>());
+
+  // Reset the auto-open state whenever the configuration changes (playground).
   useEffect(() => {
-    autoOpened.current = false;
+    autoOpens.current = 0;
+    fired.current = new Set();
     setOpen(false);
   }, [config, device]);
 
-  // Auto-open trigger.
-  useEffect(() => {
-    if (!hasOverlayForm || flow.submitted || autoOpened.current) return;
-    const fire = () => {
-      if (autoOpened.current) return;
-      autoOpened.current = true;
-      setView('form');
-      setOpen(true);
-    };
-    const { trigger, delaySeconds, scrollPercent } = config.overlay;
-    if (trigger === 'load') {
-      fire();
-      return;
-    }
-    if (trigger === 'delay') {
-      const id = setTimeout(fire, delaySeconds * 1000);
-      return () => clearTimeout(id);
-    }
-    if (trigger === 'scroll') {
-      const target: HTMLElement | Window = scrollRoot ?? window;
-      const onScroll = () => {
-        const el = scrollRoot ?? document.documentElement;
-        const max = el.scrollHeight - el.clientHeight;
-        if (max > 0 && (el.scrollTop / max) * 100 >= scrollPercent) fire();
-      };
-      target.addEventListener('scroll', onScroll, { passive: true });
-      return () => target.removeEventListener('scroll', onScroll);
-    }
-  }, [config.overlay, hasOverlayForm, flow.submitted, scrollRoot]);
+  const fireAuto = useCallback(
+    (how: AutoTrigger, nextIntent: LeadIntent) => {
+      if (!hasOverlayForm || submittedRef.current || openRef.current) return;
+      if (fired.current.has(how) || autoOpens.current >= config.overlay.maxAutoOpens) return;
+      fired.current.add(how);
+      // In the middle of the inline form: never interrupt. Started it earlier: only leave intent may open the
+      // overlay (it carries their progress over); other triggers skip. CTA buttons always open it.
+      if (inBannerField()) return;
+      if (started.current && how !== 'leave') return;
+      autoOpens.current += 1;
+      show(nextIntent, how);
+    },
+    [hasOverlayForm, config.overlay.maxAutoOpens, show],
+  );
 
-  const ctl: OverlayCtl = { open, view, style, openForm };
+  // Auto-open triggers.
+  useEffect(() => {
+    if (!hasOverlayForm) return;
+    const o = config.overlay;
+    const on = (t: AutoTrigger) => o.triggers.includes(t);
+    const scrollEl = scrollRoot ?? document.documentElement;
+    const scrollTarget: HTMLElement | Window = scrollRoot ?? window;
+    const cleanups: (() => void)[] = [];
+    const listen = (target: EventTarget, type: string, fn: (e: Event) => void, opts?: AddEventListenerOptions) => {
+      target.addEventListener(type, fn, opts);
+      cleanups.push(() => target.removeEventListener(type, fn, opts));
+    };
+    const timeout = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(fn, ms);
+      cleanups.push(() => window.clearTimeout(id));
+      return id;
+    };
+    const mountedAt = Date.now();
+
+    if (on('load')) fireAuto('load', triggerIntent.load);
+    if (on('delay')) timeout(() => fireAuto('delay', triggerIntent.delay), o.delaySeconds * 1000);
+
+    if (on('scroll')) {
+      listen(
+        scrollTarget,
+        'scroll',
+        () => {
+          const max = scrollEl.scrollHeight - scrollEl.clientHeight;
+          if (max > 0 && (scrollEl.scrollTop / max) * 100 >= o.scrollPercent) fireAuto('scroll', triggerIntent.scroll);
+        },
+        { passive: true },
+      );
+    }
+
+    if (on('leave')) {
+      // Ignore the first few seconds: a cursor crossing the top edge right after landing isn't leaving.
+      const settled = () => Date.now() - mountedAt > 4000;
+      if (device === 'desktop') {
+        // The cursor leaves the page through its top edge, towards the tabs, address bar or close button.
+        if (scrollRoot) {
+          listen(scrollRoot, 'mouseleave', (e) => {
+            const top = scrollRoot.getBoundingClientRect().top;
+            if (settled() && (e as MouseEvent).clientY <= top + 4) fireAuto('leave', triggerIntent.leave);
+          });
+        } else {
+          listen(document, 'mouseout', (e) => {
+            const m = e as MouseEvent;
+            if (settled() && !m.relatedTarget && m.clientY <= 0) fireAuto('leave', triggerIntent.leave);
+          });
+        }
+      } else {
+        // Phones have no cursor: a fast flick back up the page (towards the address bar) after reading a while.
+        let lastY = scrollEl.scrollTop;
+        let lastT = Date.now();
+        listen(
+          scrollTarget,
+          'scroll',
+          () => {
+            const y = scrollEl.scrollTop;
+            const t = Date.now();
+            const speed = (lastY - y) / Math.max(1, t - lastT); // px/ms, upwards
+            if (settled() && lastY > scrollEl.clientHeight && speed > 2.5) fireAuto('leave', triggerIntent.leave);
+            lastY = y;
+            lastT = t;
+          },
+          { passive: true },
+        );
+      }
+    }
+
+    if (on('idle')) {
+      let id = 0;
+      const arm = () => {
+        window.clearTimeout(id);
+        id = window.setTimeout(() => fireAuto('idle', triggerIntent.idle), o.idleSeconds * 1000);
+      };
+      arm();
+      cleanups.push(() => window.clearTimeout(id));
+      for (const type of ['mousemove', 'keydown', 'touchstart', 'wheel']) listen(document, type, arm, { passive: true });
+      listen(scrollTarget, 'scroll', arm, { passive: true });
+    }
+
+    if (on('section')) {
+      const timers = new Map<Element, number>();
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const en of entries) {
+            const el = en.target as HTMLElement;
+            if (en.isIntersecting) {
+              const id = window.setTimeout(() => fireAuto('section', (el.dataset.leadIntent as LeadIntent) || 'default'), o.sectionSeconds * 1000);
+              timers.set(el, id);
+            } else {
+              window.clearTimeout(timers.get(el));
+              timers.delete(el);
+            }
+          }
+        },
+        { root: scrollRoot ?? null, threshold: 0.5 },
+      );
+      scrollEl.querySelectorAll('[data-lead-intent]').forEach((el) => io.observe(el));
+      cleanups.push(() => {
+        io.disconnect();
+        timers.forEach((id) => window.clearTimeout(id));
+      });
+    }
+
+    if (on('tab-return')) {
+      let hiddenAt = 0;
+      listen(document, 'visibilitychange', () => {
+        if (document.hidden) hiddenAt = Date.now();
+        // Away for at least 3 s: they looked at something else (often another college) and came back.
+        else if (hiddenAt && Date.now() - hiddenAt >= 3000) fireAuto('tab-return', triggerIntent['tab-return']);
+      });
+    }
+
+    if (on('return-visit') && countVisit() >= 2) timeout(() => fireAuto('return-visit', triggerIntent['return-visit']), 1500);
+
+    return () => cleanups.forEach((c) => c());
+  }, [config.overlay, hasOverlayForm, scrollRoot, device, fireAuto]);
+
+  const ctl: OverlayCtl = { open, view, style, intent, trigger, openForm };
 
   return (
     <OverlayCtx.Provider value={ctl}>
       {children}
-      {open && <Overlay style={style} view={view} onClose={requestClose} onContinue={continueFromExit} onDismiss={dismissExit} />}
+      {open && (
+        <IntentCtx.Provider value={intent}>
+          <Overlay style={style} view={view} onClose={requestClose} onContinue={continueFromExit} onDismiss={dismissExit} />
+        </IntentCtx.Provider>
+      )}
     </OverlayCtx.Provider>
   );
 }
 
 /** Inline form for the hero banner. */
 export function BannerForm() {
-  const { submitted, config } = useLeadFlow();
+  const { submitted, config, source, setSource } = useLeadFlow();
+  const overlayOpen = useLeadOverlay().open;
   if (!config.banner.enabled) return null;
+  // The banner shows a CTA's intent only when that CTA sent the visitor here (no overlay); otherwise default copy.
+  const intent = source.surface === 'banner' ? source.intent : 'default';
   // Like the overlays, the promo image only shows with the form (not on the success screen).
   const image = config.banner.showImage && config.banner.image && !submitted ? config.banner.image : null;
   return (
-    <div className={`lf lf-card lf-card--banner${image ? ' has-image' : ''}`} style={themeVars(config)}>
-      <div className="lf-card__col">
-        {image && <img className="lf-top-img" src={image} alt="" />}
-        {submitted ? <SuccessPanel /> : <FormPanel />}
-      </div>
+    <div
+      className={`lf lf-card lf-card--banner${image ? ' has-image' : ''}`}
+      style={themeVars(config)}
+      // Typing here after using the overlay: the lead now comes from the banner.
+      onFocusCapture={() => !overlayOpen && source.surface !== 'banner' && !submitted && setSource({ intent: 'default', trigger: 'banner', surface: 'banner' })}
+    >
+      <IntentCtx.Provider value={intent}>
+        <div className="lf-card__col">
+          {image && <img className="lf-top-img" src={image} alt="" />}
+          {submitted ? <SuccessPanel /> : <FormPanel />}
+        </div>
+      </IntentCtx.Provider>
     </div>
   );
 }

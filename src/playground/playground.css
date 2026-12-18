@@ -26,7 +26,7 @@ body { font-family: 'Poppins', system-ui, sans-serif; background: var(--pg-bg); 
   font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap;
 }
 .pg-actions button:hover, .pg-panel__foot button:hover { border-color: #bdbdc5; }
-.pg-actions button:first-child { background: var(--pg-accent); border-color: var(--pg-accent); color: #fff; }
+.pg-actions button:first-of-type { background: var(--pg-accent); border-color: var(--pg-accent); color: #fff; }
 
 .pg-main { flex: 1; display: flex; min-height: 0; }
 .pg-panel { width: 300px; flex-shrink: 0; overflow-y: auto; background: var(--pg-surface); border-right: 1px solid var(--pg-line); padding: 6px 16px 16px; }
@@ -117,9 +117,30 @@ body { font-family: 'Poppins', system-ui, sans-serif; background: var(--pg-bg); 
   .pg-panel { position: absolute; z-index: 10; top: 56px; bottom: 0; left: 0; width: min(300px, 88vw); box-shadow: 0 10px 40px rgba(0,0,0,.2); }
   .pg-main { position: relative; }
   .pg-brand { display: none; }
-  .pg-actions button:last-child { display: none; }
+  .pg-actions button:last-child, .pg-openas { display: none; }
   .pg-actions { gap: 6px; }
   .pg-actions button { padding: 7px 9px; font-size: 12px; }
   .pg-long { display: none; }
   .pg-stage { padding: 8px; }
 }
+
+/* Fees section (section-trigger target) and callback button */
+.pg-fees { padding: 70px 80px 80px; text-align: center; background: #faf6f6; }
+.pg-fees h2 { margin: 0; font-size: 36px; font-weight: 700; color: #222; }
+.pg-fees__lead { margin: 12px 0 0; font-size: 15px; color: #666; }
+.pg-fees__table { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 880px; margin: 40px auto 0; }
+.pg-fees__table div { background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 6px; }
+.pg-fees__table span { font-size: 13px; color: #777; }
+.pg-fees__table b { font-size: 22px; color: #222; }
+.pg-fees__ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 40px; }
+.pg-fees__ctas .pg-apply { margin-top: 0; }
+.pg-ghost { border: 1.5px solid #9f1c34; border-radius: 10px; background: #fff; color: #9f1c34; font: inherit; font-weight: 600; font-size: 15px; padding: 13px 26px; cursor: pointer; }
+.pg-fees.is-mobile { padding: 40px 20px 48px; }
+.pg-fees.is-mobile h2 { font-size: 24px; }
+.pg-fees.is-mobile .pg-fees__table { grid-template-columns: 1fr; gap: 10px; margin-top: 24px; }
+.pg-fees.is-mobile .pg-fees__ctas { flex-direction: column; margin-top: 24px; }
+.pg-fab-wrap { position: sticky; bottom: 16px; height: 0; display: flex; justify-content: flex-end; padding-right: 16px; z-index: 5; }
+.pg-fab { transform: translateY(-100%); display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; background: #111; color: #fff; font: inherit; font-size: 13px; font-weight: 600; padding: 12px 18px; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+.pg-openas { max-width: 210px; height: 32px; border: 1px solid #ddd; border-radius: 8px; padding: 0 8px; font: inherit; font-size: 12.5px; background: #fff; }
+.pg-note--lead { background: #eaf6ef; border-color: #bfe3cd; }
+.pg-badge .pg-small { margin: 0; }

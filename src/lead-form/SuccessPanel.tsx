@@ -1,6 +1,7 @@
 import { formatPhone, useLeadFlow } from './LeadFlow';
 import { assets } from './defaults';
 import { ArrowRight } from './icons';
+import { intentCopy } from './intent';
 
 const steps = [
   { icon: assets.iconCall, title: 'Counselling call', sub: 'Talk through the course, fees and No-cost EMI options.', next: true },
@@ -9,7 +10,9 @@ const steps = [
 ];
 
 export function SuccessPanel() {
-  const { config, values } = useLeadFlow();
+  const { config, values, source } = useLeadFlow();
+  // The success screen follows the intent the lead was submitted with (e.g. brochure → download button).
+  const copy = intentCopy(config, source.intent);
   const firstName = values.name.trim().split(/\s+/)[0] || 'there';
   const phone = <b>{formatPhone(values.phone)}</b>;
   const proceed = config.success.variant === 'proceed';
@@ -18,7 +21,14 @@ export function SuccessPanel() {
       <img className="lf-success__badge" src={assets.badge} alt="" />
       <h2 className="lf-success__title">Thank you, {firstName}!</h2>
       <p className="lf-success__text">
-        {proceed ? (
+        {copy.successText ? (
+          copy.successText.split('{phone}').map((part, i) => (
+            <span key={i}>
+              {i > 0 && phone}
+              {part}
+            </span>
+          ))
+        ) : proceed ? (
           <>
             We've received your details. You can proceed with your application right away or wait for a counsellor to call you on {phone} for
             admission guidance.
@@ -51,10 +61,16 @@ export function SuccessPanel() {
           ))}
         </ol>
       </div>
-      {proceed && (
-        <a className="lf-black-btn lf-success__cta" href={config.success.proceedUrl}>
-          Proceed with My Application <ArrowRight />
+      {copy.successCta ? (
+        <a className="lf-black-btn lf-success__cta" href={copy.successCta.url}>
+          {copy.successCta.label} <ArrowRight />
         </a>
+      ) : (
+        proceed && (
+          <a className="lf-black-btn lf-success__cta" href={config.success.proceedUrl}>
+            Proceed with My Application <ArrowRight />
+          </a>
+        )
       )}
     </div>
   );
