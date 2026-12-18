@@ -127,7 +127,9 @@ After a correct OTP we check whether this number is already a lead. That decides
 6. **Success:** "Thank you, {first name}!" with phone, course and a 3-step "What happens next".
    Two versions: *Continue to Application* (button) or *A counsellor will call you* with a **Back to Website** button that
    closes the form and returns to the page (popup, drawer and sidebar only; the inline banner form has no button). The
-   label is editable.
+   label is editable. When the screen has an application button (Continue to Application), step 2 of "What happens
+   next" reads **Complete the application**: "Continue online now. Your counsellor can help if you get stuck." Otherwise
+   it stays *Application support*: "Your counsellor helps you complete the application."
 7. Urgency elements are **display only**; they never block submission.
 8. **Course is pre-selected** from the landing page's configured course (e.g. the Product Management page opens with *Online MBA in Product Management*). Until the phone is verified it shows in **grey** (locked); after verification it turns dark and the visitor can change it from the dropdown; if no course is configured, the dropdown starts empty.
 
