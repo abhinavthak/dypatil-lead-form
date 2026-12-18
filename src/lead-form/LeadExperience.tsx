@@ -398,7 +398,9 @@ export function BannerForm() {
       className={`lf lf-card lf-card--banner${image ? ' has-image' : ''}${styleClass(config)}`}
       style={themeVars(config)}
       // Typing here after using the overlay: the lead now comes from the banner.
-      onFocusCapture={() => !overlayOpen && source.surface !== 'banner' && !submitted && setSource({ intent: pageIntent, trigger: 'banner', surface: 'banner' })}
+      onFocusCapture={() =>
+        !overlayOpen && source.surface !== 'banner' && !submitted && setSource({ intent: pageIntent, trigger: 'banner', surface: 'banner' })
+      }
     >
       <IntentCtx.Provider value={intent}>
         <div className="lf-card__col" ref={col}>
@@ -431,13 +433,7 @@ function Overlay({
   const screen: PreviewScreen = previewing ?? (submitted ? 'success' : view);
   // Success and exit screens drop the promo image (as in the designs).
   const showForm = screen === 'form';
-  const image = showForm
-    ? style === 'popup-side-image'
-      ? 'side'
-      : style.endsWith('top-image')
-        ? 'top'
-        : null
-    : null;
+  const image = showForm ? (style === 'popup-side-image' ? 'side' : style.endsWith('top-image') ? 'top' : null) : null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
