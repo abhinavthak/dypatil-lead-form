@@ -412,6 +412,9 @@ export function BannerForm() {
   );
 }
 
+/** Tallest height each overlay style has reached (see Overlay). */
+const shellHeights = new Map<OverlayStyle, number>();
+
 function Overlay({
   style,
   view,
@@ -431,9 +434,10 @@ function Overlay({
   const intent = useSurfaceIntent();
   const shell = style.startsWith('sidebar') ? 'sidebar' : style.startsWith('bottom-drawer') ? 'drawer' : 'popup';
   const screen: PreviewScreen = previewing ?? (submitted ? 'success' : view);
-  // Success and exit screens drop the promo image (as in the designs).
+  // Success and exit screens drop the top promo image (as in the designs). The side image stays on every screen, so
+  // the popup keeps its width.
   const showForm = screen === 'form';
-  const image = showForm ? (style === 'popup-side-image' ? 'side' : style.endsWith('top-image') ? 'top' : null) : null;
+  const image = style === 'popup-side-image' ? 'side' : showForm && style.endsWith('top-image') ? 'top' : null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -444,6 +448,16 @@ function Overlay({
   const isExit = screen === 'exit';
   const shellRef = useRef<HTMLDivElement>(null);
   useSwapFade(shellRef, screen, { opacity: 0, transform: shell === 'drawer' ? 'translateY(10px)' : 'scale(0.97)' });
+  // Same size at every stage (form, OTP, success, exit): the box never shrinks below the tallest stage it has shown for
+  // this style, remembered across opens. Shorter screens are centred in it. The sidebar is always full height.
+  useLayoutEffect(() => {
+    const el = shellRef.current;
+    if (!el || shell === 'sidebar') return;
+    el.style.minHeight = '';
+    const h = Math.max(shellHeights.get(style) ?? 0, el.offsetHeight);
+    shellHeights.set(style, h);
+    el.style.minHeight = `min(${h}px, 100%)`;
+  });
   return (
     <div className={`lf lf-overlay lf-overlay--${shell}${styleClass(config)}`} style={themeVars(config)}>
       <div className="lf-backdrop" onClick={onClose} />

@@ -324,7 +324,7 @@
 
 .lf-overlay--sidebar { justify-content: flex-end; }
 .lf-shell--sidebar { width: 423px; max-width: 100%; height: 100%; animation: lf-slide-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.lf-shell--sidebar .lf-exit, .lf-shell--sidebar .lf-success { justify-content: center; }
+.lf-shell .lf-exit, .lf-shell .lf-success { justify-content: center; }
 
 .lf-overlay--drawer { align-items: flex-end; }
 .lf-shell--drawer {
