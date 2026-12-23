@@ -332,6 +332,7 @@ export default function App() {
                 ]}
                 onChange={(v) => set('success.variant', v)}
               />
+              <Toggle label="Show next steps on success" checked={config.success.showNextSteps === true} onChange={(v) => set('success.showNextSteps', v)} />
               {config.success.variant === 'callback' && (
                 <>
                   <Text

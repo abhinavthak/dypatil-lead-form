@@ -187,6 +187,8 @@ export interface LeadFormConfig {
     counsellorName: string;
     /** "Wait for a callback": label of the button that closes the overlay and returns to the page. Default "Back to Website". */
     backLabel?: string;
+    /** Show the 3-step "What happens next" block. Default off. */
+    showNextSteps?: boolean;
   };
   exitIntent: {
     /** Show the "Before you go" screen when someone tries to close the form overlay (✕, outside click, Esc). */

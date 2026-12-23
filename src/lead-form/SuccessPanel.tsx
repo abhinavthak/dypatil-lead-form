@@ -52,29 +52,31 @@ export function SuccessPanel({ previewIntent, onBack }: { previewIntent?: LeadIn
           <b>Course :</b> {values.course}
         </div>
       )}
-      <div className="lf-next">
-        <div className="lf-next__label">What happens next</div>
-        <ol>
-          {steps.map((step) => {
-            const s =
-              step.app && selfApply
-                ? { ...step, title: 'Complete the application', sub: 'Continue online now. Your counsellor can help if you get stuck.' }
-                : step;
-            return (
-              <li key={s.title}>
-                <img src={s.icon} alt="" />
-                <div>
-                  <div className="lf-next__title">
-                    {s.title}
-                    {s.next && <span className="lf-next__tag">Up Next</span>}
+      {config.success.showNextSteps === true && (
+        <div className="lf-next">
+          <div className="lf-next__label">What happens next</div>
+          <ol>
+            {steps.map((step) => {
+              const s =
+                step.app && selfApply
+                  ? { ...step, title: 'Complete the application', sub: 'Continue online now. Your counsellor can help if you get stuck.' }
+                  : step;
+              return (
+                <li key={s.title}>
+                  <img src={s.icon} alt="" />
+                  <div>
+                    <div className="lf-next__title">
+                      {s.title}
+                      {s.next && <span className="lf-next__tag">Up Next</span>}
+                    </div>
+                    <div className="lf-next__sub">{s.sub}</div>
                   </div>
-                  <div className="lf-next__sub">{s.sub}</div>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
       {button ? (
         <a className="lf-black-btn lf-success__cta" href={button.url}>
           {button.label} <ArrowRight />
