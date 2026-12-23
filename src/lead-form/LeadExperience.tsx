@@ -405,7 +405,7 @@ export function BannerForm() {
       <IntentCtx.Provider value={intent}>
         <div className="lf-card__col" ref={col}>
           {image && <img className="lf-top-img" src={image} alt="" />}
-          {submitted ? <SuccessPanel /> : <FormPanel />}
+          {submitted ? <SuccessPanel surface="banner" /> : <FormPanel />}
         </div>
       </IntentCtx.Provider>
     </div>
@@ -477,7 +477,7 @@ function Overlay({
         <div className="lf-shell__main">
           {image === 'top' && <img className="lf-top-img" src={config.overlay.topImage} alt="" />}
           {screen === 'success' ? (
-            <SuccessPanel previewIntent={previewing ? intent : undefined} onBack={onDismiss} />
+            <SuccessPanel previewIntent={previewing ? intent : undefined} onBack={onDismiss} surface="overlay" />
           ) : isExit ? (
             <ExitPanel onContinue={onContinue} onClose={onDismiss} />
           ) : (

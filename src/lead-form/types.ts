@@ -57,6 +57,8 @@ export interface IntentCopy {
   successText: string;
   /** Success screen button, e.g. the brochure download. Without one, the success variant's default applies. */
   successCta?: { label: string; url: string };
+  /** File downloaded automatically when the lead is submitted (e.g. the brochure). The success screen offers it again. */
+  successDownload?: string;
   /** "Before you go" screen (closing the form unsubmitted). Empty = the standard exit copy. */
   exitTitle?: string;
   exitText?: string;

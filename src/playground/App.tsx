@@ -79,7 +79,8 @@ function loadConfig(): LeadFormConfig {
       if (!saved.trust?.style) saved.trust = defaultConfig.trust;
       if (!Array.isArray(saved.urgency?.types)) saved.urgency = defaultConfig.urgency;
       // v2: urgency elements are no longer pre-selected.
-      if ((saved as { _v?: number })._v !== 2) saved.urgency = { ...saved.urgency, types: [] };
+      const version = (saved as { _v?: number })._v ?? 0;
+      if (version < 2) saved.urgency = { ...saved.urgency, types: [] };
       saved.banner = { ...defaultConfig.banner, ...saved.banner };
       saved.fields = { ...defaultConfig.fields, ...saved.fields };
       saved.brand = { ...defaultConfig.brand, ...saved.brand };
@@ -95,6 +96,15 @@ function loadConfig(): LeadFormConfig {
       // Merge per intent, so copy fields added later (e.g. exit screen) still get their defaults.
       const intents = { ...defaultConfig.intents } as LeadFormConfig['intents'];
       for (const [k, v] of Object.entries(saved.intents ?? {}) as [LeadIntent, IntentCopy][]) intents[k] = { ...defaultConfig.intents[k], ...v };
+      // v3: the brochure downloads by itself (no Download button) and the default button reads "Continue with Application".
+      if (version < 3) {
+        for (const [k, v] of Object.entries(intents) as [LeadIntent, IntentCopy][]) {
+          if (v.successCta?.url === '#brochure.pdf') {
+            const { successCta: _drop, ...rest } = v;
+            intents[k] = { ...rest, successText: defaultConfig.intents[k]?.successText ?? rest.successText, successDownload: defaultConfig.intents[k]?.successDownload };
+          } else if (v.successCta?.label === 'Continue to Application') intents[k] = { ...v, successCta: { ...v.successCta, label: 'Continue with Application' } };
+        }
+      }
       saved.intents = intents;
       return { ...defaultConfig, ...saved };
     }
@@ -155,7 +165,7 @@ export default function App() {
           topImage: o.topImage.startsWith('blob:') ? defaultConfig.overlay.topImage : o.topImage,
         },
       };
-      localStorage.setItem(STORE, JSON.stringify({ ...persistable, _v: 2 }));
+      localStorage.setItem(STORE, JSON.stringify({ ...persistable, _v: 3 }));
     } catch {
       /* ignore */
     }
@@ -697,12 +707,19 @@ function IntentEditor({
             <Text
               label="Button"
               value={copy.successCta?.label ?? ''}
-              placeholder={config.success.variant === 'proceed' ? 'Proceed with My Application' : 'No button'}
+              placeholder={config.success.variant === 'proceed' ? 'Continue with Application' : 'No button'}
               onChange={(v) => put({ successCta: v ? { label: v, url: copy.successCta?.url ?? '#' } : undefined })}
             />
             {copy.successCta && (
               <Text label="Button link" value={copy.successCta.url} placeholder="https://…" onChange={(v) => put({ successCta: { label: copy.successCta!.label, url: v } })} />
             )}
+            <Text
+              label="Download on success"
+              value={copy.successDownload ?? ''}
+              placeholder="No file (e.g. a brochure PDF link)"
+              onChange={(v) => put({ successDownload: v || undefined })}
+            />
+            <p className="pg-small">The file downloads as soon as the form is submitted. Back to Website shows under the button in the popup, drawer and sidebar.</p>
             <p className="pg-small">Preview uses sample details (Priya, +91 98765 43210).</p>
           </>
         )}

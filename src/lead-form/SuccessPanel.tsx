@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { formatPhone, useLeadFlow } from './LeadFlow';
 import { assets } from './defaults';
 import { ArrowRight } from './icons';
@@ -10,8 +11,21 @@ const steps = [
   { icon: assets.iconSeat, title: 'Secure your seat', sub: 'Confirm your admission and start learning.' },
 ];
 
-/** `previewIntent`: show this intent's success screen with sample details (copy editing), not a real lead's. */
-export function SuccessPanel({ previewIntent, onBack }: { previewIntent?: LeadIntent; onBack?(): void } = {}) {
+function download(url: string) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = url.split('/').pop() || 'download';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+/**
+ * `previewIntent`: show this intent's success screen with sample details (copy editing), not a real lead's.
+ * `surface`: where this panel is. Only the panel on the surface the lead came from starts the automatic download, so the
+ * banner and the overlay don't both download it.
+ */
+export function SuccessPanel({ previewIntent, onBack, surface }: { previewIntent?: LeadIntent; onBack?(): void; surface?: 'banner' | 'overlay' } = {}) {
   const { config, values, source, country } = useLeadFlow();
   // The success screen follows the intent the lead was submitted with (e.g. brochure → download button).
   const copy = intentCopy(config, previewIntent ?? source.intent);
@@ -24,6 +38,14 @@ export function SuccessPanel({ previewIntent, onBack }: { previewIntent?: LeadIn
   // The screen offers the application itself (Continue to Application / Proceed): the visitor completes it, not the
   // counsellor, so step 2 says so.
   const selfApply = button ? button.url === config.success.proceedUrl : proceed;
+  const file = copy.successDownload;
+  const started = useRef(false);
+  useEffect(() => {
+    if (sample || !file || started.current || (surface && surface !== source.surface)) return;
+    started.current = true;
+    download(file);
+  }, [sample, file, surface, source.surface]);
+  const backLabel = config.success.backLabel?.trim() || 'Back to Website';
   return (
     <div className="lf-panel lf-success" role="status">
       <img className="lf-success__badge" src={assets.badge} alt="" />
@@ -47,6 +69,14 @@ export function SuccessPanel({ previewIntent, onBack }: { previewIntent?: LeadIn
           </>
         )}
       </p>
+      {file && (
+        <p className="lf-success__download">
+          Download didn't start?{' '}
+          <button type="button" className="lf-link lf-link--u" onClick={() => download(file)}>
+            Download again
+          </button>
+        </p>
+      )}
       {values.course && (
         <div className="lf-success__chip">
           <b>Course :</b> {values.course}
@@ -81,18 +111,18 @@ export function SuccessPanel({ previewIntent, onBack }: { previewIntent?: LeadIn
         <a className="lf-black-btn lf-success__cta" href={button.url}>
           {button.label} <ArrowRight />
         </a>
-      ) : proceed ? (
-        <a className="lf-black-btn lf-success__cta" href={config.success.proceedUrl}>
-          Proceed with My Application <ArrowRight />
-        </a>
       ) : (
-        // "Wait for a callback": nothing left to do here, so let them close the form and keep reading the page.
-        // Only in an overlay; the inline banner form is already part of the page.
-        onBack && (
-          <button type="button" className="lf-black-btn lf-success__cta" onClick={onBack}>
-            {config.success.backLabel?.trim() || 'Back to Website'}
-          </button>
+        proceed && (
+          <a className="lf-black-btn lf-success__cta" href={config.success.proceedUrl}>
+            Continue with Application <ArrowRight />
+          </a>
         )
+      )}
+      {/* Close the form and keep reading the page. Only in an overlay; the inline banner form is already part of the page. */}
+      {onBack && (
+        <button type="button" className={button || proceed ? 'lf-outline-btn lf-success__back' : 'lf-black-btn lf-success__cta'} onClick={onBack}>
+          {backLabel}
+        </button>
       )}
     </div>
   );
